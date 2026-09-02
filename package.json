@@ -16,8 +16,10 @@
     "test": "npm run test -w server && npm run test -w client"
   },
   "devDependencies": {
+    "@types/node": "26.4.0",
     "concurrently": "10.0.5",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
   },
   "overrides": {
     "esbuild": "0.28.2"
