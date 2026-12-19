@@ -64,7 +64,7 @@ $$;
 -- Host creates a room.
 create temp table ctx (room_id uuid, code text, item1 uuid, item2 uuid, item3 uuid) on commit drop;
 grant all on ctx to authenticated;
-insert into ctx (room_id, code) select id, code from public.create_room('Sinh nhật Nam', 'Nam');
+insert into ctx (room_id, code) select id, code from public.create_room('Sinh nhật An', 'An');
 
 do $$
 declare
@@ -84,6 +84,7 @@ declare
   v_song bigint := (select id from public.songs where title = 'Nàng Thơ');
 begin
   assert not exists (select 1 from public.rooms where id = v_room), 'outsider sees room';
+  assert not exists (select 1 from public.room_members), 'outsider sees room members';
   begin
     perform public.enqueue_song(v_room, v_song, 'X');
     assert false, 'outsider enqueued';
@@ -129,6 +130,21 @@ begin
 end;
 $$;
 
+-- "Your rooms": a member lists their memberships with the room and its member count, as the API does.
+do $$
+declare
+  v record;
+begin
+  select m.role, r.code, r.status, (select count(*) from public.room_members x where x.room_id = r.id) as members into v
+  from public.room_members m join public.rooms r on r.id = m.room_id
+  where m.user_id = auth.uid();
+  assert v.role = 'guest' and v.code = (select code from ctx) and v.status = 'open', 'guest does not see own room';
+  assert v.members = 2, 'guest cannot count the other members';
+  -- RLS also shows the host's row, which is why the API filters memberships by user id.
+  assert (select count(*) from public.room_members) = 2, 'guest should see every member of a joined room';
+end;
+$$;
+
 -- Realtime broadcast on the room channel: members may send and receive.
 do $$
 declare
@@ -170,7 +186,7 @@ declare
   v_order uuid[];
   v_item public.queue_items;
 begin
-  update ctx set item3 = (select id from public.enqueue_song(v_room, v_song, 'Nam'));
+  update ctx set item3 = (select id from public.enqueue_song(v_room, v_song, 'An'));
   perform public.reorder_queue(v_room, (select item3 from ctx), 1);
   select array_agg(id order by position) into v_order from public.queue_items where room_id = v_room and status = 'queued';
   assert v_order = array[(select item3 from ctx), (select item1 from ctx), (select item2 from ctx)], 'reorder wrong';
@@ -232,6 +248,11 @@ begin
   assert (select status from public.rooms where id = (select room_id from ctx)) = 'closed', 'room not closed';
   assert not exists (select 1 from public.queue_items where room_id = (select room_id from ctx) and status in ('queued', 'playing')),
     'queue not cleared on close';
+  -- A closed room stays in "Your rooms" with the time it closed.
+  assert exists (
+    select 1 from public.room_members m join public.rooms r on r.id = m.room_id
+    where m.user_id = auth.uid() and r.id = (select room_id from ctx) and r.closed_at is not null and r.now_playing_item_id is null
+  ), 'closed room missing from the host''s rooms';
 end;
 $$;
 

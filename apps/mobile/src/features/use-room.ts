@@ -2,6 +2,7 @@ import { queryKeys } from "@melodix/shared/api-client";
 import { ROOM_CONTROL_EVENT, roomChannelName, type RoomControlMessage } from "@melodix/shared/types";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { isMock } from "@/lib/config";
@@ -19,6 +20,29 @@ export function useRoomState(code: string) {
     retry: false,
     refetchInterval: 15_000
   });
+}
+
+/**
+ * The rooms the signed-in person has joined. Tab screens stay mounted, so the list is
+ * refreshed each time its screen comes back into view, for example after leaving a room.
+ */
+export function useMyRooms() {
+  const query = useQuery({
+    queryKey: queryKeys.myRooms,
+    queryFn: ({ signal }) => api.rooms.mine(signal).then((r) => r.data),
+    staleTime: 0
+  });
+  const { refetch } = query;
+  const firstFocus = useRef(true);
+  useFocusEffect(useCallback(() => {
+    // The query already loads on mount; refresh on later visits only.
+    if (firstFocus.current) {
+      firstFocus.current = false;
+      return;
+    }
+    void refetch();
+  }, [refetch]));
+  return query;
 }
 
 /** Same private channel as the web: DB changes refresh state, broadcasts carry control. */

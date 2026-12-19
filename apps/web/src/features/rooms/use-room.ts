@@ -23,6 +23,26 @@ export function useRoomState(code: string) {
 }
 
 /**
+ * The rooms the signed-in person has joined. Refetched on every visit and every 30 seconds
+ * so what is playing stays roughly current; in mock mode other tabs' changes refresh it at once.
+ */
+export function useMyRooms() {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!isMock) return;
+    return mockBackend().events.subscribe((event) => {
+      if (event.type === "room" || event.type === "data") void client.invalidateQueries({ queryKey: queryKeys.myRooms });
+    });
+  }, [client]);
+  return useQuery({
+    queryKey: queryKeys.myRooms,
+    queryFn: ({ signal }) => api.rooms.mine(signal).then((r) => r.data),
+    staleTime: 0,
+    refetchInterval: 30_000
+  });
+}
+
+/**
  * Subscribes to the room's private realtime channel: database changes refresh the room
  * state, and broadcast messages carry playback control between the remote and the screen.
  */

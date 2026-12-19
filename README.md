@@ -84,7 +84,8 @@ Trong giai đoạn hoàn thiện UI/UX, web và mobile chạy hoàn toàn bằng
   - Lan (`lan@melodix.demo`): có 4 bài trong thư viện, đang hát trong phòng demo.
   - Thảo (`thao@melodix.demo`): thư viện trống, để xem màn hình của người mới.
   - Đăng ký tài khoản mới và vào phòng với tư cách khách cũng dùng được.
-- **Phòng demo**: "Sinh nhật Lan", mã `K7M2QX`, đang phát một bài và có 4 bài chờ.
+- **Phòng demo**: "Sinh nhật Lan", mã `K7M2QX`, đang phát một bài và có 4 bài chờ. Phòng "Hát cuối tuần" (`WKND24`) do Lan làm chủ, An và Thảo là khách, đã đóng từ tuần trước.
+- **Phòng của tôi**: trang *Rooms* (web) và tab *Rooms* (mobile) liệt kê các phòng bạn làm chủ hoặc đã vào, phòng đang mở lên trước: bài đang hát và người hát, số bài chờ, mã phòng, số người, phòng đã đóng từ bao giờ. Bấm vào một dòng để quay lại phòng. Đăng nhập bằng An hoặc Lan để thấy cả phòng đang mở lẫn phòng đã đóng.
 - **Catalog**: 27 bài như `supabase/seed.sql`. 8 bài đã gắn video karaoke YouTube cho phép nhúng (đã kiểm tra), 6 bài có lời đồng bộ. Lời trong dữ liệu demo là câu viết riêng cho demo, không phải lời thật của bài hát.
 - **Thử realtime**: các tab trong cùng một trình duyệt dùng chung dữ liệu. Mở `/room/K7M2QX` và `/room/K7M2QX/screen` ở hai tab: thêm, xoá, chuyển bài hay tạm dừng ở tab này thì tab kia cập nhật ngay.
 - **Đặt lại dữ liệu**: *Reset demo data* ở trang đăng nhập, trong menu tài khoản (web) hoặc tab *Me* (mobile).
@@ -162,7 +163,7 @@ Bài không có lời đồng bộ thì chấm theo độ ổn định và thờ
 
 ## Trạng thái và việc tiếp theo
 
-Đã có: monorepo, schema + RLS + RPC phòng hát, API, web đầy đủ (hát solo, phòng hát, màn hình TV, chấm điểm, bản thu, admin lời/video), app mobile (phòng hát, quét QR, tìm bài, thư viện, xem video + lời), chế độ dữ liệu demo cho cả web và mobile.
+Đã có: monorepo, schema + RLS + RPC phòng hát, API, web đầy đủ (hát solo, phòng hát, danh sách phòng của tôi, màn hình TV, chấm điểm, bản thu, admin lời/video), app mobile (phòng hát, danh sách phòng của tôi, quét QR, tìm bài, thư viện, xem video + lời), chế độ dữ liệu demo cho cả web và mobile.
 
 Chưa có:
 

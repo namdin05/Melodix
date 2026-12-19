@@ -6,6 +6,14 @@ const QUEUE_COLUMNS = "id,room_id,song_id,requested_by,singer_name,position,stat
 
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
+/** PostgREST embeds a to-one relation as an object, but some joins come back as a one-item array. */
+const one = (v: unknown) => ((Array.isArray(v) ? v[0] : v) ?? null) as Row | null;
+
+export interface Membership {
+  room: RoomDto;
+  me: RoomMemberDto;
+  memberCount: number;
+}
 
 export function mapRoom(row: Row): RoomDto {
   return {
@@ -15,7 +23,8 @@ export function mapRoom(row: Row): RoomDto {
     hostId: String(row.host_id),
     status: row.status === "closed" ? "closed" : "open",
     nowPlayingItemId: str(row.now_playing_item_id),
-    createdAt: String(row.created_at)
+    createdAt: String(row.created_at),
+    closedAt: str(row.closed_at)
   };
 }
 
@@ -63,6 +72,33 @@ export class RoomRepository {
     const result = await this.db.rpc("join_room", { p_code: code, p_display_name: displayName });
     throwDatabaseError(result.error, "Unable to join room");
     return mapRoom(result.data as Row);
+  }
+
+  /**
+   * Rooms the caller has joined, latest first, each with its member count. RLS would also
+   * return the other members of those rooms, so the caller's own rows are picked by user id.
+   */
+  async memberships(userId: string, limit: number): Promise<Membership[]> {
+    const result = await this.db
+      .from("room_members")
+      .select("room_id,user_id,display_name,role,joined_at,rooms!inner(*,room_members(count))")
+      .eq("user_id", userId)
+      .order("joined_at", { ascending: false })
+      .limit(limit);
+    throwDatabaseError(result.error, "Unable to load your rooms");
+    return ((result.data ?? []) as Row[]).flatMap((row) => {
+      const room = one(row.rooms);
+      if (!room) return [];
+      return [{ room: mapRoom(room), me: mapMember(row), memberCount: Number(one(room.room_members)?.count ?? 0) }];
+    });
+  }
+
+  /** Playing and queued items of several rooms at once, unordered. */
+  async activeItems(roomIds: string[]): Promise<QueueItemDto[]> {
+    if (roomIds.length === 0) return [];
+    const result = await this.db.from("queue_items").select(QUEUE_COLUMNS).in("room_id", roomIds).in("status", ["playing", "queued"]);
+    throwDatabaseError(result.error, "Unable to load queues");
+    return ((result.data ?? []) as Row[]).map(mapQueueItem);
   }
 
   /** RLS hides rooms the caller has not joined, so null means "not found or not a member". */

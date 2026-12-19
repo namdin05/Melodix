@@ -3,19 +3,27 @@ import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { lookupLyrics } from "../src/services/lyrics-service.js";
+import { MY_ROOMS_LIMIT } from "../src/services/room-service.js";
 
 const ROOM_ID = "11111111-1111-4111-8111-111111111111";
 const ITEM_ID = "22222222-2222-4222-8222-222222222222";
+const OLD_ROOM_ID = "33333333-3333-4333-8333-333333333333";
 
 type RpcResult = { data: unknown; error: { code: string; message: string } | null };
 
 /** Minimal stand-in for the request-scoped Supabase client. */
 function fakeDb(options: { rpc?: (fn: string, args: Record<string, unknown>) => RpcResult; tables?: Record<string, unknown[]> } = {}) {
   const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
-  const query = (rows: unknown[]) => {
+  /** Every query-builder call, so tests can check filters. The fake itself ignores them. */
+  const queries: Array<{ table: string; method: string; args: unknown[] }> = [];
+  const query = (table: string, rows: unknown[]) => {
     const builder: Record<string, unknown> = {};
-    const chain = () => builder;
-    for (const m of ["select", "eq", "in", "order", "range", "insert", "delete"]) builder[m] = chain;
+    for (const method of ["select", "eq", "in", "order", "range", "limit", "insert", "delete"]) {
+      builder[method] = (...args: unknown[]) => {
+        queries.push({ table, method, args });
+        return builder;
+      };
+    }
     builder.maybeSingle = async () => ({ data: rows[0] ?? null, error: null });
     builder.single = async () => ({ data: rows[0] ?? null, error: null });
     builder.then = (resolve: (v: unknown) => void) => resolve({ data: rows, error: null, count: rows.length });
@@ -23,12 +31,13 @@ function fakeDb(options: { rpc?: (fn: string, args: Record<string, unknown>) => 
   };
   return {
     calls,
+    queries,
     db: {
       rpc: async (fn: string, args: Record<string, unknown>) => {
         calls.push({ fn, args });
         return options.rpc?.(fn, args) ?? { data: null, error: null };
       },
-      from: (table: string) => query(options.tables?.[table] ?? []),
+      from: (table: string) => query(table, options.tables?.[table] ?? []),
       storage: {
         from: () => ({
           createSignedUploadUrl: async (path: string) => ({ data: { path, signedUrl: `https://storage.test/${path}?token=t`, token: "t" }, error: null })
@@ -84,6 +93,60 @@ describe("rooms API", () => {
     const { db } = fakeDb({ rpc: () => ({ data: null, error: { code: "P0001", message: "You already have 10 songs in the queue" } }) });
     const response = await request(createApp({ authMiddleware: authAs(db) })).post(`/api/rooms/${ROOM_ID}/queue`).send({ songId: 3, singerName: "Lan" });
     expect(response.status).toBe(409);
+  });
+
+  it("lists the caller's rooms with counts and what is playing, open rooms first", async () => {
+    const song = (id: number, title: string) => ({ id, title, artist: "Artist", youtube_video_id: "dQw4w9WgXcQ", has_synced_lyrics: true });
+    const item = (id: string, status: string, position: number) => ({
+      id, room_id: ROOM_ID, song_id: position, requested_by: "host", singer_name: "Bảo", position, status, created_at: "2026-01-02", songs: song(position, `Song ${position}`)
+    });
+    const openRoom = {
+      id: ROOM_ID, code: "ABCDEF", name: "Party", host_id: "host", status: "open", now_playing_item_id: ITEM_ID,
+      created_at: "2026-01-02", closed_at: null, room_members: [{ count: 3 }]
+    };
+    const oldRoom = {
+      id: OLD_ROOM_ID, code: "GHJKLM", name: "Last week", host_id: "user-a", status: "closed", now_playing_item_id: null,
+      created_at: "2026-01-01", closed_at: "2026-01-01T23:00:00Z", room_members: [{ count: 2 }]
+    };
+    const { db, queries } = fakeDb({
+      tables: {
+        // Newest membership first, as the query orders them: the closed room was joined later.
+        room_members: [
+          { room_id: OLD_ROOM_ID, user_id: "user-a", display_name: "Lan", role: "host", joined_at: "2026-01-03", rooms: oldRoom },
+          { room_id: ROOM_ID, user_id: "user-a", display_name: "Lan", role: "guest", joined_at: "2026-01-02", rooms: [openRoom] }
+        ],
+        queue_items: [item(ITEM_ID, "playing", 1), item("q2", "queued", 2), item("q3", "queued", 3)]
+      }
+    });
+    const response = await request(createApp({ authMiddleware: authAs(db) })).get("/api/rooms");
+    expect(response.status).toBe(200);
+    const [first, second] = response.body.data;
+    expect(first).toMatchObject({
+      room: { code: "ABCDEF", status: "open", closedAt: null },
+      me: { role: "guest", displayName: "Lan" },
+      memberCount: 3,
+      queuedCount: 2,
+      nowPlaying: { id: ITEM_ID, singerName: "Bảo", song: { title: "Song 1" } }
+    });
+    expect(second).toMatchObject({
+      room: { code: "GHJKLM", status: "closed", closedAt: "2026-01-01T23:00:00Z" },
+      me: { role: "host" },
+      memberCount: 2,
+      queuedCount: 0,
+      nowPlaying: null
+    });
+    // Only the caller's memberships, capped, and queues only for open rooms.
+    expect(queries).toContainEqual({ table: "room_members", method: "eq", args: ["user_id", "user-a"] });
+    expect(queries).toContainEqual({ table: "room_members", method: "limit", args: [MY_ROOMS_LIMIT] });
+    expect(queries).toContainEqual({ table: "queue_items", method: "in", args: ["room_id", [ROOM_ID]] });
+  });
+
+  it("returns an empty list without loading queues when the caller has no rooms", async () => {
+    const { db, queries } = fakeDb({ tables: { room_members: [] } });
+    const response = await request(createApp({ authMiddleware: authAs(db) })).get("/api/rooms");
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([]);
+    expect(queries.some((q) => q.table === "queue_items")).toBe(false);
   });
 
   it("returns 404 when a queue item cannot be removed", async () => {

@@ -4,7 +4,7 @@
 // written for this demo, never the songs' real lyrics, and say so in their first line.
 import type { QueueStatus, RoomMember, RoomStatus, ScoreBreakdown } from "../types";
 
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 export const DEMO_ROOM_CODE = "K7M2QX";
 
 export interface MockUser {
@@ -302,6 +302,24 @@ export function createSeedDb(now: Date): MockDb {
   ];
   const playing = queue.find((q) => q.status === "playing");
   rooms[0]!.nowPlayingItemId = playing ? playing.id : null;
+
+  // Last weekend's room, hosted by Lan and closed since, so "Your rooms" has some history.
+  const weekendId = next();
+  rooms.push({
+    id: weekendId,
+    code: "WKND24",
+    name: "Hát cuối tuần",
+    hostId: lan.id,
+    status: "closed",
+    nowPlayingItemId: null,
+    createdAt: at(7, 3),
+    closedAt: at(7, 0, 30)
+  });
+  members.push(
+    { roomId: weekendId, userId: lan.id, displayName: lan.displayName, role: "host", joinedAt: at(7, 3) },
+    { roomId: weekendId, userId: admin.id, displayName: admin.displayName, role: "guest", joinedAt: at(7, 2, 50) },
+    { roomId: weekendId, userId: thao.id, displayName: thao.displayName, role: "guest", joinedAt: at(7, 2, 40) }
+  );
 
   const perf = (songId: string, days: number, coverage: number, stability: number, timing: number, roomIdValue: string | null = null): MockPerformanceRow => {
     const scoreBreakdown = { coverage, stability, timing, voicedRatio: Math.min(1, coverage * 0.7) };

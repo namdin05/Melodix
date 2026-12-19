@@ -195,6 +195,35 @@ describe("mock backend: rooms", () => {
     expect(created.queue).toEqual([]);
   });
 
+  it("lists the rooms someone has joined, open rooms first", async () => {
+    const storage = memoryStorage();
+    const an = await signedIn("admin", storage);
+    const mine = (await an.api.rooms.mine()).data;
+    expect(mine.map((r) => [r.room.code, r.me.role, r.room.status])).toEqual([
+      [DEMO_ROOM_CODE, "host", "open"],
+      ["WKND24", "guest", "closed"]
+    ]);
+    expect(mine[0]).toMatchObject({ memberCount: 4, queuedCount: 4, nowPlaying: { singerName: "Lan", song: { title: "Nơi Này Có Anh" } } });
+    expect(mine[0]!.room.closedAt).toBeNull();
+    expect(mine[1]).toMatchObject({ memberCount: 3, queuedCount: 0, nowPlaying: null });
+    expect(mine[1]!.room.closedAt).toEqual(expect.any(String));
+
+    const lan = await signedIn("lan", storage);
+    expect((await lan.api.rooms.mine()).data.map((r) => [r.room.code, r.me.role])).toEqual([[DEMO_ROOM_CODE, "guest"], ["WKND24", "host"]]);
+    const newcomer = createMockBackend({ storage, sessionStorage: memoryStorage() });
+    await newcomer.auth.signInAsGuest("Khoa");
+    expect((await newcomer.api.rooms.mine()).data).toEqual([]);
+
+    // A new room comes first; a closed room drops below the open ones and loses its queue.
+    const created = (await an.api.rooms.create({ name: "Phòng mới", displayName: "An" })).data;
+    await an.api.rooms.close(mine[0]!.room.id);
+    const after = (await an.api.rooms.mine()).data;
+    expect(after.map((r) => r.room.code)).toEqual([created.room.code, DEMO_ROOM_CODE, "WKND24"]);
+    expect(after[1]).toMatchObject({ queuedCount: 0, nowPlaying: null, room: { status: "closed" } });
+    expect(after[1]!.room.closedAt).toEqual(expect.any(String));
+    expect((await rejects(createMockBackend({ storage, sessionStorage: memoryStorage() }).api.rooms.mine())).status).toBe(401);
+  });
+
   it("broadcasts room changes locally and to other tabs", async () => {
     const posted: MockEvent[] = [];
     let deliver: (event: MockEvent) => void = () => {};

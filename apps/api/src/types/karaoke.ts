@@ -9,6 +9,7 @@ export interface RoomDto {
   status: "open" | "closed";
   nowPlayingItemId: string | null;
   createdAt: string;
+  closedAt: string | null;
 }
 
 export interface RoomMemberDto {
@@ -36,6 +37,16 @@ export interface RoomStateDto {
   me: RoomMemberDto;
   members: RoomMemberDto[];
   queue: QueueItemDto[];
+}
+
+/** A room the caller has joined, as host or guest, for the "Your rooms" list. */
+export interface RoomSummaryDto {
+  room: RoomDto;
+  me: RoomMemberDto;
+  memberCount: number;
+  /** Songs waiting after the one playing. Closed rooms have none. */
+  queuedCount: number;
+  nowPlaying: QueueItemDto | null;
 }
 
 export interface ScoreBreakdownDto {

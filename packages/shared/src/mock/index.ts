@@ -5,10 +5,10 @@
 // reloads and can be shared between browser tabs.
 import { ApiError, type MelodixApi } from "../api-client";
 import {
-  DIFFICULTIES, GENRES, LANGUAGES, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, SONG_KEYS,
+  DIFFICULTIES, GENRES, LANGUAGES, MY_ROOMS_LIMIT, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, SONG_KEYS,
   type LibraryPersonalUpdate, type LibrarySong, type LyricsLookupResult, type PageResponse,
   type Performance, type PerformanceCreate, type Profile, type QueueItem, type Room,
-  type RoomControlMessage, type RoomState, type SearchFilters, type Song,
+  type RoomControlMessage, type RoomState, type RoomSummary, type SearchFilters, type Song,
   type SongDetail, type SongWrite, type Tag
 } from "../types";
 import { extractYoutubeVideoId } from "../youtube";
@@ -280,7 +280,8 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     hostId: row.hostId,
     status: row.status,
     nowPlayingItemId: row.nowPlayingItemId,
-    createdAt: row.createdAt
+    createdAt: row.createdAt,
+    closedAt: row.closedAt
   });
   function toQueueItem(db: MockDb, row: MockQueueRow): QueueItem {
     const song = db.songs.find((s) => s.id === row.songId)!;
@@ -619,6 +620,25 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     },
 
     rooms: {
+      // Same as GET /api/rooms: the caller's most recent memberships, then open rooms first.
+      mine: () => read((db, user) => {
+        const summaries = db.members
+          .filter((m) => m.userId === user.id)
+          .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt))
+          .slice(0, MY_ROOMS_LIMIT)
+          .map((me): RoomSummary => {
+            const room = db.rooms.find((r) => r.id === me.roomId)!;
+            const queue = room.status === "open" ? activeQueue(db, room.id) : [];
+            return {
+              room: toRoom(room),
+              me,
+              memberCount: db.members.filter((m) => m.roomId === room.id).length,
+              queuedCount: queue.filter((q) => q.status === "queued").length,
+              nowPlaying: queue.find((q) => q.status === "playing") ?? null
+            };
+          });
+        return { data: summaries.sort((a, b) => Number(b.room.status === "open") - Number(a.room.status === "open")) };
+      }),
       create: (input) => write((db, user) => {
         const name = text(input.name, "body.name", 80);
         const displayName = text(input.displayName, "body.displayName", 40);

@@ -9,7 +9,7 @@ import {
   createPerformance, deletePerformance, getRecordingUrl, listPerformances
 } from "../controllers/performance-controller.js";
 import {
-  advanceQueue, closeRoom, createRoom, enqueue, getRoom, joinRoom, moveQueueItem, removeQueueItem
+  advanceQueue, closeRoom, createRoom, enqueue, getRoom, joinRoom, listMyRooms, moveQueueItem, removeQueueItem
 } from "../controllers/room-controller.js";
 import { createSong, deleteSong, getSong, searchSongs, updateSong } from "../controllers/song-controller.js";
 import { createTag, deleteTag, listTags, updateTag } from "../controllers/tag-controller.js";
@@ -47,6 +47,7 @@ export function buildApiRouter(authMiddleware: RequestHandler = requireAuth): Ro
   router.delete("/library/:songId", validate({ params: songIdParamsSchema }), asyncHandler(removeFromLibrary));
   router.post("/library/:songId/sung", validate({ params: songIdParamsSchema }), asyncHandler(markAsSung));
 
+  router.get("/rooms", asyncHandler(listMyRooms));
   router.post("/rooms", validate({ body: roomCreateSchema }), asyncHandler(createRoom));
   router.post("/rooms/join", validate({ body: roomJoinSchema }), asyncHandler(joinRoom));
   router.get("/rooms/:code", validate({ params: roomCodeParamsSchema }), asyncHandler(getRoom));

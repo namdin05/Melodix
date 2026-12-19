@@ -102,6 +102,7 @@ export interface Room {
   status: RoomStatus;
   nowPlayingItemId: string | null;
   createdAt: string;
+  closedAt: string | null;
 }
 
 export interface RoomMember {
@@ -137,6 +138,16 @@ export interface RoomState {
   me: RoomMember;
   members: RoomMember[];
   queue: QueueItem[];
+}
+
+/** A room the signed-in person has joined, as host or guest, for the "Your rooms" list. */
+export interface RoomSummary {
+  room: Room;
+  me: RoomMember;
+  memberCount: number;
+  /** Songs waiting after the one playing. Closed rooms have none. */
+  queuedCount: number;
+  nowPlaying: QueueItem | null;
 }
 
 /** Messages sent over the Supabase Realtime broadcast channel `room:{roomId}`. */
@@ -211,3 +222,5 @@ export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
 export const SONG_KEYS = ["Original", "Male", "Female", "-1", "-2", "+1", "+2"] as const;
 export const ROOM_CODE_LENGTH = 6;
 export const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+/** "Your rooms" lists the most recently joined rooms, at most this many, open rooms first. */
+export const MY_ROOMS_LIMIT = 20;

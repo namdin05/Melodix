@@ -21,6 +21,10 @@ export async function joinRoom(req: Request, res: Response): Promise<void> {
   sendData(res, await service(req).join(code, displayName));
 }
 
+export async function listMyRooms(req: Request, res: Response): Promise<void> {
+  sendData(res, await service(req).mine());
+}
+
 export async function getRoom(req: Request, res: Response): Promise<void> {
   sendData(res, await service(req).state(params<{ code: string }>(req).code));
 }

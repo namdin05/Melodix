@@ -2,7 +2,7 @@
 // Platform specifics (base URL, where the Supabase session lives) are injected.
 import type {
   ApiEnvelope, LibraryPersonalUpdate, LibrarySong, LyricsLookupResult, PageResponse, Performance,
-  PerformanceCreate, PerformanceCreated, Profile, QueueItem, Room, RoomState, SearchFilters, Song,
+  PerformanceCreate, PerformanceCreated, Profile, QueueItem, Room, RoomState, RoomSummary, SearchFilters, Song,
   SongDetail, SongWrite, Tag
 } from "./types";
 
@@ -102,6 +102,8 @@ export function createApiClient(options: ApiClientOptions) {
     },
 
     rooms: {
+      /** Rooms the caller has joined: open first, then the most recently joined. */
+      mine: (signal?: AbortSignal) => request<ApiEnvelope<RoomSummary[]>>("/rooms", sig(signal)),
       create: (input: { name: string; displayName: string }) => request<ApiEnvelope<RoomState>>("/rooms", json("POST", input)),
       join: (input: { code: string; displayName: string }) => request<ApiEnvelope<RoomState>>("/rooms/join", json("POST", input)),
       state: (code: string, signal?: AbortSignal) => request<ApiEnvelope<RoomState>>(`/rooms/${encodeURIComponent(code)}`, sig(signal)),
@@ -135,6 +137,7 @@ export const queryKeys = {
   tags: ["tags"] as const,
   adminDashboard: ["admin", "dashboard"] as const,
   room: (code: string) => ["rooms", code] as const,
+  myRooms: ["rooms", "mine"] as const,
   performances: (page = 1) => ["performances", page] as const,
   performancesAll: ["performances"] as const
 };

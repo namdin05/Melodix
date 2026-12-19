@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView } from "react-native";
+import { MyRooms } from "@/components/my-rooms";
 import { Button, Card, ErrorText, Field, Muted, Title, styles } from "@/components/ui";
 import { api, parseRoomCode } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -30,6 +31,7 @@ export default function RoomsScreen() {
 
   return <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <Muted>Open a room on the TV (web app), then queue songs from your phone.</Muted>
+    <MyRooms />
     <Field label="Your name in rooms" value={displayName} onChangeText={setDisplayName} maxLength={40} />
     <Card>
       <Title style={{ fontSize: 18 }}>Join a room</Title>
