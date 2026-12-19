@@ -5,8 +5,7 @@
   "type": "module",
   "workspaces": [
     "packages/*",
-    "apps/web",
-    "apps/api"
+    "apps/*"
   ],
   "engines": {
     "node": ">=22.0.0"
@@ -14,8 +13,9 @@
   "scripts": {
     "dev": "concurrently -n api,web -c blue,cyan \"npm run dev -w @melodix/api\" \"npm run dev -w @melodix/web\"",
     "build": "npm run build -w @melodix/api && npm run build -w @melodix/web",
-    "typecheck": "npm run typecheck -w @melodix/shared && npm run typecheck -w @melodix/api && npm run typecheck -w @melodix/web && tsc -p api/tsconfig.json",
-    "test": "npm run test -w @melodix/shared && npm run test -w @melodix/api && npm run test -w @melodix/web"
+    "typecheck": "npm run typecheck -w @melodix/shared && npm run typecheck -w @melodix/api && npm run typecheck -w @melodix/web && npm run typecheck -w @melodix/mobile && tsc -p api/tsconfig.json",
+    "test": "npm run test -w @melodix/shared && npm run test -w @melodix/api && npm run test -w @melodix/web",
+    "dev:mobile": "npm run start -w @melodix/mobile"
   },
   "dependencies": {
     "@types/node": "26.4.0"
@@ -26,6 +26,8 @@
     "typescript": "7.0.2"
   },
   "overrides": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   }
 }
