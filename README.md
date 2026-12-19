@@ -1,258 +1,111 @@
-# My Karaoke Library
+# Melodix – Karaoke
 
-A dark-first, mobile-friendly karaoke library for finding the right song in seconds. Users discover a shared catalog, build a private shortlist, save their own key and notes, and track singing history. Administrators manage the global catalog and tags.
+Melodix là ứng dụng karaoke gồm **web** và **app mobile** dùng chung một backend:
 
-## Features
+- **Phòng hát**: mở phòng trên TV/laptop, bạn bè quét QR bằng điện thoại để chọn bài vào hàng chờ chung (realtime).
+- **Lời chạy chữ đồng bộ**: beat phát bằng YouTube player chính thức, lời LRC chạy theo thời gian của video.
+- **Thu âm + chấm điểm**: nhận diện cao độ giọng hát qua mic, chấm "điểm vui" và lưu bản thu riêng tư.
+- **Thư viện cá nhân**: bài yêu thích, tone riêng, ghi chú, lịch sử hát, Quick Pick.
+- **Tìm kiếm tiếng Việt không dấu** (`noi nay` → *Nơi Này Có Anh*), gõ sai nhẹ vẫn ra.
 
-- Email/password registration, login, logout and session restoration with Supabase Auth.
-- Trusted `user`/`admin` roles resolved by Express from PostgreSQL profiles.
-- Accent-insensitive Vietnamese search (`noi nay` → `Nơi Này Có Anh`).
-- Partial and typo-tolerant search across title, artist, genre and tags.
-- Combined filters, sorting and database-side pagination.
-- Personal library, favorite flag, preferred key, notes and atomic Mark as Sung.
-- Mobile-first Quick Pick mode that searches only the current user's library.
-- Admin dashboard, global song CRUD and tag management.
-- Responsive dark UI with loading, error and empty states.
-
-## Tech Stack
-
-| Layer | Technology |
-| --- | --- |
-| Frontend | React 19, Vite 8, TypeScript 7, Tailwind CSS 4, shadcn/Radix UI |
-| Routing/data | React Router 7, TanStack Query 5 |
-| Backend | Node.js 22+, Express 5, TypeScript, Zod |
-| Database/Auth | Supabase Auth and PostgreSQL 17 |
-| Search | `unaccent`, `pg_trgm`, normalized fields, GIN trigram indexes |
-| Tests | Vitest, Supertest, SQL smoke tests |
-
-All dependency versions are pinned in `package-lock.json`.
-
-## Architecture
+## Cấu trúc monorepo
 
 ```text
-                       Supabase Auth
-                            │
-                      access token
-                            ▼
-React + TanStack Query ──► Express REST API
-                            │
-                 verify token + load profile role
-                            │
-              request-scoped Supabase client + JWT
-                            │
-                            ▼
-                    PostgreSQL + RLS
-                    ┌───────┴────────┐
-                    │                │
-             global catalog     personal rows
-             songs/tags         user_songs
+apps/
+  web/        React 19 + Vite + Tailwind: toàn bộ tính năng, gồm màn hình TV và chấm điểm
+  api/        Express 5: REST API, kiểm tra JWT, gọi Supabase bằng JWT của người dùng
+  mobile/     Expo SDK 58 (Android/iOS): phòng hát, quét QR, tìm bài, thư viện, xem lời
+packages/
+  shared/     Types, API client, LRC parser, YouTube helpers, pitch detection + chấm điểm
+api/          Entry Vercel Function cho apps/api
+supabase/     Migrations, seed, test SQL (chạy được trên PostgreSQL thường)
+legacy/       App Android Java cũ, giữ để tham khảo, không còn phát triển
+docs/         Tài liệu thiết kế
 ```
-
-The browser uses the Supabase publishable key only for Auth. Every protected business request goes through Express. Express forwards the user's own JWT to a request-scoped Supabase client, so PostgreSQL RLS remains the final authorization boundary. The service-role key is not required by the application.
-
-## Project Structure
 
 ```text
-client/src/
-  app/            providers, router and guards
-  components/     layout and shadcn-style UI primitives
-  features/songs/ domain types, API and song components
-  hooks/          reusable React hooks
-  lib/            Supabase and centralized API clients
-  pages/          user and admin screens
-
-server/src/
-  config/         environment, Supabase and logging
-  controllers/    HTTP request/response mapping
-  middlewares/    auth, role, validation and errors
-  repositories/   Supabase table/RPC access
-  routes/         REST route declarations
-  services/       business rules
-  types/          application contracts
-  utils/          schemas and shared helpers
-
-api/
-  index.ts        Vercel serverless entrypoint for the Express app
-
-supabase/
-  migrations/     versioned schema migration
-  seed.sql        idempotent sample catalog
-  tests/          database search smoke tests
+ TV / laptop (web /room/:code/screen) ── YouTube IFrame + lời LRC
+        ▲   Supabase Realtime: thay đổi hàng chờ + lệnh play/pause/skip   ▲
+ Điện thoại (web hoặc app) ── chọn bài, điều khiển, tự chấm điểm
+        │
+        ▼
+ Express API (/api, JWT người dùng) ──► Supabase Postgres (RLS) + Storage (bản thu)
 ```
 
-## Database Schema
+Nguyên tắc bảo mật giữ nguyên từ dự án gốc: client chỉ dùng publishable key; mọi thao tác ghi đi qua Express với JWT của chính người dùng; RLS trong PostgreSQL là lớp chặn cuối; các thao tác nhiều bước (tạo phòng, vào phòng, thêm bài, chuyển bài) là RPC `SECURITY DEFINER` hẹp, lấy người gọi từ `auth.uid()`. Chi tiết về catalog, tìm kiếm, phân quyền: [docs/catalog-and-auth.md](docs/catalog-and-auth.md).
 
-- `profiles`: one trusted application profile per `auth.users` row, including `user/admin` role.
-- `songs`: global catalog metadata managed by admins.
-- `tags`: normalized global tags.
-- `song_tags`: many-to-many global song/tag relation.
-- `user_songs`: private ownership row with favorite, preferred key, personal note, singing count and last-sung timestamp.
+## Chạy local
 
-Deleting a global song cascades to `song_tags` and `user_songs`. The admin confirmation explicitly warns that the song will be removed from every user's library.
+Yêu cầu: Node.js 22+, npm 10+.
 
-## Search Strategy
-
-PostgreSQL owns search, filtering, ranking and pagination; the frontend never downloads the full catalog to filter in JavaScript.
-
-1. A trigger stores lowercase, whitespace-normalized and `unaccent`ed title/artist/tag values.
-2. `pg_trgm` supports substring matches and small typos such as `son tug`.
-3. GIN trigram indexes cover normalized title, artist and tag fields.
-4. B-tree and partial indexes cover filters, foreign keys, favorites and recently-sung sorting.
-5. `search_catalog_songs` and `search_library_songs` are parameterized, RLS-aware RPCs that rank exact title, title partial, artist, tag and genre matches in that order.
-
-PostgreSQL Full Text Search is intentionally omitted: the default installation does not add Vietnamese stemming, while trigram matching directly addresses short song titles, accent-free input, partial terms and light typos. The migration fails clearly if `unaccent` or `pg_trgm` cannot be enabled; a reduced-quality silent fallback is not used.
-
-## Authentication and Authorization
-
-- Registration sends only email, password and optional display name.
-- A database trigger creates `profiles.role = 'user'`; no client payload can select `admin`.
-- Express validates the Bearer token with Supabase Auth and then loads the trusted profile.
-- `requireRole('admin')` protects every global write endpoint.
-- User IDs are always taken from `req.auth.user.id`, never from request bodies.
-- RLS restricts `user_songs` to `(select auth.uid()) = user_id` for select/insert/update/delete.
-- Column grants prevent direct changes to roles and singing counters.
-- `mark_library_song_as_sung(songId)` increments only the caller's row atomically.
-
-### Creating the First Admin
-
-There is no public admin registration endpoint.
-
-1. Register the account normally in the application.
-2. Find its profile ID through a trusted Supabase operation.
-3. Promote exactly that ID using MCP or another controlled database session:
-
-```sql
-update public.profiles
-set role = 'admin'
-where id = '<verified-auth-user-uuid>';
-```
-
-Log out and back in so the application reloads the profile. Never infer admin status from an email string.
-
-## API Endpoints
-
-All endpoints except health require `Authorization: Bearer <access_token>`.
-
-| Method | Endpoint | Access |
-| --- | --- | --- |
-| GET | `/api/health` | Public |
-| GET | `/api/me` | User/Admin |
-| GET | `/api/songs`, `/api/songs/:id`, `/api/tags` | User/Admin |
-| GET | `/api/library` | Own rows |
-| POST/PATCH/DELETE | `/api/library/:songId` | Own rows |
-| POST | `/api/library/:songId/sung` | Own row, atomic |
-| GET | `/api/admin/dashboard` | Admin |
-| POST/PATCH/DELETE | `/api/admin/songs...` | Admin |
-| POST/PATCH/DELETE | `/api/admin/tags...` | Admin |
-
-Search endpoints accept `q`, `genre`, `language`, `difficulty`, `tags`, `sort`, `page` and `limit`. Library search also accepts `key` and `favorite`.
-
-Successful collections use `{ data, meta: { page, limit, total, totalPages } }`. Errors use `{ error: { code, message, details? } }`.
-
-## Environment Variables
-
-Copy the example files and replace placeholders:
-
-```powershell
-Copy-Item client/.env.example client/.env
-Copy-Item server/.env.example server/.env
-```
-
-Client:
-
-- `VITE_API_URL`
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_PUBLISHABLE_KEY`
-
-Server:
-
-- `PORT`
-- `CLIENT_ORIGIN`
-- `SUPABASE_URL`
-- `SUPABASE_PUBLISHABLE_KEY`
-
-Never add `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY`, `sb_secret_...`, a database password or a Vercel token to frontend variables or Git. This application intentionally needs none of them. Local `.env` files and Vercel's `.vercel/` metadata are ignored by Git.
-
-## Installation and Development
-
-Requirements: Node.js 22+ and npm 10+.
-
-```powershell
+```bash
 npm install
-npm run dev
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
+npm run dev            # API :4000 + web :5173
 ```
 
-- Frontend: `http://localhost:5173`
-- API: `http://localhost:4000/api`
-- Health: `http://localhost:4000/api/health`
+Mobile (cần app Expo Go hoặc development build):
 
-Quality gates:
-
-```powershell
-npm run typecheck
-npm test
-npm run build
+```bash
+cp apps/mobile/.env.example apps/mobile/.env.local
+npm run dev:mobile
 ```
 
-## Supabase Setup
+`EXPO_PUBLIC_WEB_URL` phải là địa chỉ web đã deploy: app gọi `<web>/api` và dùng địa chỉ này làm referrer cho YouTube player.
 
-The connected project already has migration `20260901134750_create_karaoke_library_auth_rbac` and the sample seed applied. For another project, apply the migration in `supabase/migrations`, then run `supabase/seed.sql`. Configure the project's Auth Site URL and allowed redirect URLs for the frontend origin before deployment.
+Kiểm tra chất lượng:
 
-The seed contains 27 Vietnamese and English songs, 11 tags and 64 song-tag relationships designed to exercise accents, duplicates and fuzzy matching.
+```bash
+npm run typecheck && npm test && npm run build
+```
 
-## Vercel Deployment
+Test database (cần một PostgreSQL 16+ trống, không phải project Supabase):
 
-The repository is configured as one Vercel project: Vite builds to `client/dist`, `api/index.ts` exports Express as a Node.js Function, and `/api/*` stays on the same origin as the SPA. No separate backend deployment or public service-role key is needed.
+```bash
+PGHOST=localhost PGUSER=postgres supabase/tests/run-local.sh
+```
 
-1. Import the GitHub repository in Vercel and leave the Root Directory at the repository root.
-2. Vercel reads `vercel.json`; do not override its build command or output directory in the dashboard.
-3. Add the following variables for Production and Preview:
+## Cài đặt Supabase
 
-| Variable | Value class | Vercel visibility |
-| --- | --- | --- |
-| `VITE_SUPABASE_URL` | Supabase project URL | Config |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Modern `sb_publishable_...` key | Secret |
-| `SUPABASE_URL` | Same Supabase project URL | Config |
-| `SUPABASE_PUBLISHABLE_KEY` | Same modern publishable key | Secret |
+1. Áp dụng các migration trong `supabase/migrations/` theo thứ tự, rồi chạy `supabase/seed.sql`.
+2. **Authentication → Sign In / Providers → Anonymous sign-ins: bật** để khách quét QR vào phòng mà không cần tài khoản.
+3. **Realtime**: migration đã thêm `queue_items`, `rooms`, `room_members` vào publication `supabase_realtime` và tạo policy cho kênh broadcast riêng tư `room:{id}`. Trong *Realtime Settings*, tắt "Allow public access" để chỉ kênh private hoạt động.
+4. Storage: migration tạo bucket riêng tư `recordings` (tối đa 50 MB/file), mỗi người chỉ đọc/ghi thư mục `recordings/{user_id}/`.
+5. Auth URL configuration: đặt Site URL là origin của web đã deploy (link xác nhận email mở trên web).
 
-`VITE_API_URL` is intentionally omitted in Vercel so the frontend uses same-origin `/api`. `PORT` and `CLIENT_ORIGIN` are local-server settings and are not required by the Function.
+## Thêm bài karaoke (admin)
 
-The `VITE_` publishable key is embedded in the browser bundle by design; marking it Secret only protects its value in the Vercel dashboard and build logs. Actual data security comes from user JWTs, Express authorization and PostgreSQL RLS. Never substitute a Supabase secret/service-role key.
+Một bài hát được hát khi có link YouTube:
 
-4. Deploy and verify `https://<deployment>/api/health`, then register or sign in through the deployed site.
-5. In Supabase Auth URL Configuration, set the production Site URL and add only the Vercel production/preview origins you intend to use.
+1. Admin → Songs → tạo/sửa bài.
+2. Bấm *Search YouTube for a karaoke version*, chọn video cho phép nhúng, dán link (mọi dạng link YouTube đều được, server lưu dạng chuẩn).
+3. Bấm *Find on LRCLIB* để lấy lời đồng bộ (hoặc dán LRC), lưu, rồi mở trang Sing để chỉnh *Offset* cho khớp phần intro của video karaoke.
 
-Every push to `main` creates a production deployment after the Git integration is connected. Pull requests use Preview variables; protect preview deployments with Vercel Authentication when the account plan supports it.
+Seed mẫu chưa có link YouTube: cần admin gắn video cho từng bài.
 
-## User Flow
+## Chấm điểm hoạt động thế nào
 
-Register → sign in → discover songs → search `son tung` → add a song → edit personal key/note → open Quick Pick → search `noi nay` → Mark as Sung → sign out.
+Âm thanh trong iframe YouTube không đọc được, nên Melodix chỉ nghe **giọng qua mic** (nên dùng tai nghe) và không so với giai điệu gốc. Điểm 0–100 gồm:
 
-## Admin Flow
+- **Độ phủ** (45%): tỷ lệ dòng lời có tiếng hát đúng khung thời gian.
+- **Ổn định cao độ** (30%): độ lệch cao độ khi giữ nốt (vibrato nhẹ không bị trừ).
+- **Đúng nhịp** (25%): thời điểm vào hát so với đầu dòng lời.
 
-Sign in as a promoted admin → Admin Dashboard → create/edit a song → verify it in Discover → delete with cascade warning → manage tags.
+Bài không có lời đồng bộ thì chấm theo độ ổn định và thời lượng hát. Code: `packages/shared/src/voice.ts` (McLeod Pitch Method), có unit test bằng tín hiệu tổng hợp.
 
-## Security Considerations
+## Deploy
 
-- CORS is restricted to `CLIENT_ORIGIN`; Helmet secures HTTP headers.
-- Request bodies, params and queries are validated by Zod.
-- Access tokens and passwords are redacted from application logs.
-- Repositories use Supabase query builders/RPC parameters rather than concatenated SQL.
-- Frontend guards improve UX, while Express authorization and PostgreSQL RLS provide security.
-- The narrow mark-sung RPC is the documented `SECURITY DEFINER` exception: it accepts no user ID, requires `auth.uid()`, checks ownership and grants execution only to `authenticated`.
-- Vercel serves the SPA with a restrictive CSP, clickjacking protection, MIME sniffing protection, a limited Permissions Policy and no-store API responses.
-- The repository ignores all real `.env` files and `.vercel/`; only placeholder `.env.example` files are committed.
+- **Web + API**: một project Vercel tại thư mục gốc (`vercel.json`). Biến môi trường: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. CSP đã cho phép YouTube player, `Permissions-Policy` cho phép mic.
+- **Mobile**: `npx eas-cli@latest build` trong `apps/mobile` (bundle id `com.melodix.karaoke`).
 
-## Screenshots
+## Trạng thái và việc tiếp theo
 
-Desktop login:
+Đã có: monorepo, schema + RLS + RPC phòng hát, API, web đầy đủ (hát solo, phòng hát, màn hình TV, chấm điểm, bản thu, admin lời/video), app mobile (phòng hát, quét QR, tìm bài, thư viện, xem video + lời).
 
-![Desktop login](docs/screenshots/login-desktop.png)
+Chưa có:
 
-Mobile login:
-
-![Mobile login](docs/screenshots/login-mobile.png)
-
-## Future Improvements
-
-Supabase Auth already provides the foundation for private libraries. Future additions can include public playlists, Spotify/YouTube import, karaoke history, recommendations, PWA caching and offline song lists without changing the global-catalog/personal-ownership model.
+- Chấm điểm trên app mobile (cần module audio native như `react-native-audio-api` và development build). Trong lúc chờ, người hát dùng web trên điện thoại (link QR mở web) để chấm điểm.
+- Giai điệu tham chiếu (MIDI/pitch track) để chấm đúng nốt.
+- Gắn video YouTube + lời cho catalog mẫu.
+- Đa ngôn ngữ giao diện (hiện là tiếng Anh).
