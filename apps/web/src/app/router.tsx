@@ -15,6 +15,12 @@ const NotFoundPage = lazy(() => import("@/pages/not-found-page").then((module) =
 const ProfilePage = lazy(() => import("@/pages/profile-page").then((module) => ({ default: module.ProfilePage })));
 const QuickPickPage = lazy(() => import("@/pages/quick-pick-page").then((module) => ({ default: module.QuickPickPage })));
 const RegisterPage = lazy(() => import("@/pages/register-page").then((module) => ({ default: module.RegisterPage })));
+const SingPage = lazy(() => import("@/pages/sing-page").then((module) => ({ default: module.SingPage })));
+const RoomsPage = lazy(() => import("@/pages/rooms-page").then((module) => ({ default: module.RoomsPage })));
+const RoomPage = lazy(() => import("@/pages/room-page").then((module) => ({ default: module.RoomPage })));
+const RoomScreenPage = lazy(() => import("@/pages/room-screen-page").then((module) => ({ default: module.RoomScreenPage })));
+const JoinRoomPage = lazy(() => import("@/pages/join-room-page").then((module) => ({ default: module.JoinRoomPage })));
+const PerformancesPage = lazy(() => import("@/pages/performances-page").then((module) => ({ default: module.PerformancesPage })));
 const SongDetailPage = lazy(() => import("@/pages/song-detail-page").then((module) => ({ default: module.SongDetailPage })));
 
 function Page({ children }: { children: ReactNode }) {
@@ -22,11 +28,16 @@ function Page({ children }: { children: ReactNode }) {
 }
 
 export const router = createBrowserRouter([
+  { path: "/join/:code", element: <Page><JoinRoomPage /></Page> },
   { element: <PublicOnlyRoute />, children: [{ element: <AuthLayout />, children: [{ path: "/login", element: <Page><LoginPage /></Page> }, { path: "/register", element: <Page><RegisterPage /></Page> }] }] },
-  { element: <ProtectedRoute />, children: [{ element: <AppShell />, children: [
+  { element: <ProtectedRoute />, children: [{ path: "/room/:code/screen", element: <Page><RoomScreenPage /></Page> }, { element: <AppShell />, children: [
     { index: true, element: <Page><DashboardPage /></Page> },
     { path: "songs", element: <Page><CatalogPage /></Page> },
     { path: "songs/:id", element: <Page><SongDetailPage /></Page> },
+    { path: "sing/:id", element: <Page><SingPage /></Page> },
+    { path: "rooms", element: <Page><RoomsPage /></Page> },
+    { path: "room/:code", element: <Page><RoomPage /></Page> },
+    { path: "performances", element: <Page><PerformancesPage /></Page> },
     { path: "library", element: <Page><LibraryPage /></Page> },
     { path: "quick-pick", element: <Page><QuickPickPage /></Page> },
     { path: "profile", element: <Page><ProfilePage /></Page> },

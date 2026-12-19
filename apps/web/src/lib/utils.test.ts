@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { initials } from "./utils";
-import { searchString } from "./query-string";
+import { searchString } from "@melodix/shared/api-client";
 
 describe("client utilities", () => {
   it("builds repeated query parameters without empty values", () => {

@@ -18,7 +18,7 @@ export function AdminRoute() {
 export function PublicOnlyRoute() {
   const { loading, user, profile } = useAuth();
   if (loading) return <FullScreenLoader />;
-  return user && profile ? <Navigate to="/" replace /> : <Outlet />;
+  return user && profile && !profile.isAnonymous ? <Navigate to="/" replace /> : <Outlet />;
 }
 
 function FullScreenLoader() {

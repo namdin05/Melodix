@@ -1,40 +1,17 @@
+import { ApiError, createApiClient, searchString } from "@melodix/shared/api-client";
 import { supabase } from "./supabase";
-export { searchString } from "./query-string";
+
+export { ApiError, searchString };
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api";
 
-export class ApiError extends Error {
-  constructor(public readonly status: number, public readonly code: string, message: string) {
-    super(message);
-    this.name = "ApiError";
-  }
-}
+export const api = createApiClient({
+  baseUrl: API_URL,
+  getAccessToken: async () => (await supabase.auth.getSession()).data.session?.access_token
+});
 
-export async function apiRequest<T>(
-  path: string,
-  options: RequestInit = {},
-  accessToken?: string
-): Promise<T> {
-  let token = accessToken;
-  if (!token) {
-    const { data } = await supabase.auth.getSession();
-    token = data.session?.access_token;
-  }
-  if (!token) throw new ApiError(401, "UNAUTHORIZED", "Authentication required");
-
-  const headers = new Headers(options.headers);
-  headers.set("Authorization", `Bearer ${token}`);
-  if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-
-  const response = await fetch(`${API_URL}${path}`, { ...options, headers });
-  if (response.status === 204) return undefined as T;
-  const payload = await response.json().catch(() => ({})) as {
-    data?: T;
-    error?: { code?: string; message?: string };
-    meta?: unknown;
-  };
-  if (!response.ok) {
-    throw new ApiError(response.status, payload.error?.code ?? "REQUEST_FAILED", payload.error?.message ?? "Request failed");
-  }
-  return payload as T;
+/** Low-level request with an explicit token (used while a session is being established). */
+export async function apiRequest<T>(path: string, options: RequestInit = {}, accessToken?: string): Promise<T> {
+  if (!accessToken) return api.request<T>(path, options);
+  return createApiClient({ baseUrl: API_URL, getAccessToken: async () => accessToken }).request<T>(path, options);
 }

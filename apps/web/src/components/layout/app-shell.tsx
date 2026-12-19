@@ -1,5 +1,5 @@
 import {
-  BookOpen, Gauge, Headphones, LayoutDashboard, Library, LogOut, Music2, Tags, UserRound
+  BookOpen, Gauge, Headphones, LayoutDashboard, Library, LogOut, Mic2, Music2, PartyPopper, Tags, UserRound
 } from "lucide-react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "@/app/auth-provider";
@@ -10,8 +10,10 @@ import { cn, initials } from "@/lib/utils";
 
 const userNav = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/rooms", label: "Rooms", icon: PartyPopper },
   { to: "/songs", label: "Discover", icon: BookOpen },
   { to: "/library", label: "My Library", icon: Library },
+  { to: "/performances", label: "Performances", icon: Mic2 },
   { to: "/quick-pick", label: "Quick Pick", icon: Headphones },
   { to: "/profile", label: "Profile", icon: UserRound }
 ];
@@ -25,7 +27,7 @@ export function AppShell() {
   const { profile, logout } = useAuth();
   const navigate = useNavigate();
   const items = profile?.role === "admin" ? [...adminNav, ...userNav.slice(1)] : userNav;
-  const mobileItems = profile?.role === "admin" ? adminNav : userNav.slice(0, 4);
+  const mobileItems = profile?.role === "admin" ? adminNav : [userNav[1]!, userNav[2]!, userNav[3]!, userNav[5]!];
   const doLogout = async () => { await logout(); navigate("/login", { replace: true }); };
 
   return <div className="min-h-screen lg:grid lg:grid-cols-[250px_1fr]">
@@ -39,7 +41,7 @@ export function AppShell() {
     <div className="min-w-0 lg:col-start-2">
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-xl lg:px-8">
         <div className="lg:hidden"><Logo compact /></div>
-        <div className="hidden text-sm text-muted sm:block lg:ml-auto">Find your next song in seconds.</div>
+        <div className="hidden text-sm text-muted sm:block lg:ml-auto">Pick a song, grab the mic.</div>
         <UserMenu profile={profile!} onLogout={doLogout} />
       </header>
       <main className="mx-auto w-full max-w-[1440px] px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:py-8 lg:pb-10"><Outlet /></main>
@@ -51,7 +53,7 @@ export function AppShell() {
 }
 
 function Logo({ compact = false }: { compact?: boolean }) {
-  return <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary text-white shadow-[0_8px_30px_rgb(36_120_255/0.3)]"><Music2 className="size-5" /></span>{!compact && <div><p className="font-bold tracking-tight">My Karaoke</p><p className="text-xs text-muted">Library</p></div>}</div>;
+  return <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary text-white shadow-[0_8px_30px_rgb(36_120_255/0.3)]"><Music2 className="size-5" /></span>{!compact && <div><p className="font-bold tracking-tight">Melodix</p><p className="text-xs text-muted">Karaoke</p></div>}</div>;
 }
 
 function NavItem({ to, label, icon: Icon, end }: { to: string; label: string; icon: typeof Music2; end?: boolean }) {

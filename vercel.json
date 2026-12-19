@@ -34,11 +34,11 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; connect-src 'self' https://pjlevqzdytmiuzjllxcp.supabase.co wss://pjlevqzdytmiuzjllxcp.supabase.co; font-src 'self' data:; form-action 'self'; frame-ancestors 'none'; img-src 'self' data: https:; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; upgrade-insecure-requests"
+          "value": "default-src 'self'; base-uri 'self'; connect-src 'self' https://pjlevqzdytmiuzjllxcp.supabase.co wss://pjlevqzdytmiuzjllxcp.supabase.co; font-src 'self' data:; form-action 'self'; frame-ancestors 'none'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; img-src 'self' data: https:; media-src 'self' blob: https://pjlevqzdytmiuzjllxcp.supabase.co; object-src 'none'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; upgrade-insecure-requests"
         },
         {
           "key": "Permissions-Policy",
-          "value": "camera=(), geolocation=(), microphone=()"
+          "value": "camera=(), geolocation=(), microphone=(self)"
         },
         {
           "key": "Referrer-Policy",

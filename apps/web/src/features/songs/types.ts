@@ -1,55 +1,8 @@
-export interface Tag { id: string; name: string; }
+export type { LibrarySong, SearchFilters, Song, SongDetail, SongWrite, Tag } from "@melodix/shared/types";
+import { DIFFICULTIES as D, GENRES as G, LANGUAGES as L, SONG_KEYS as K } from "@melodix/shared/types";
 
-export interface Song {
-  id: string;
-  title: string;
-  artist: string;
-  genre: string | null;
-  language: string | null;
-  defaultKey: string | null;
-  difficulty: string | null;
-  youtubeUrl: string | null;
-  createdAt: string;
-  updatedAt: string;
-  tags: Tag[];
-  inLibrary?: boolean;
-}
-
-export interface LibrarySong extends Song {
-  userSongId: string;
-  favorite: boolean;
-  preferredKey: string | null;
-  personalNote: string | null;
-  timesSung: number;
-  lastSungAt: string | null;
-  addedAt: string;
-}
-
-export interface SearchFilters {
-  q?: string;
-  genre?: string;
-  language?: string;
-  difficulty?: string;
-  tags?: string[];
-  key?: string;
-  favorite?: boolean;
-  sort?: string;
-  page?: number;
-  limit?: number;
-}
-
-export interface SongWrite {
-  title: string;
-  artist: string;
-  genre: string | null;
-  language: string | null;
-  defaultKey: string | null;
-  difficulty: string | null;
-  youtubeUrl: string | null;
-  tagIds: string[];
-}
-
-export const GENRES = ["Pop", "Ballad", "Rock", "R&B", "Rap", "Indie"];
-export const LANGUAGES = ["Vietnamese", "English", "Korean", "Chinese", "Japanese", "Other"];
-export const DIFFICULTIES = ["easy", "medium", "hard"];
-export const SONG_KEYS = ["Original", "Male", "Female", "-1", "-2", "+1", "+2"];
+// Mutable copies for UI components that expect string[].
+export const GENRES: string[] = [...G];
+export const LANGUAGES: string[] = [...L];
+export const DIFFICULTIES: string[] = [...D];
+export const SONG_KEYS: string[] = [...K];

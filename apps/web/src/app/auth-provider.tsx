@@ -12,6 +12,8 @@ interface AuthValue {
   loading: boolean;
   login(email: string, password: string): Promise<void>;
   register(input: RegisterInput): Promise<{ needsEmailConfirmation: boolean }>;
+  /** Anonymous session for room guests (requires Anonymous Sign-ins in Supabase Auth). */
+  signInAsGuest(displayName: string): Promise<void>;
   logout(): Promise<void>;
   refreshProfile(): Promise<void>;
 }
@@ -73,6 +75,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await loadProfile(result.data.session);
       }
       return { needsEmailConfirmation: !result.data.session };
+    },
+    signInAsGuest: async (displayName) => {
+      const result = await supabase.auth.signInAnonymously({ options: { data: { display_name: displayName } } });
+      if (result.error || !result.data.session) throw new Error("Guest access is unavailable. Please sign in instead.");
+      setSession(result.data.session);
+      await loadProfile(result.data.session);
     },
     logout: async () => {
       await supabase.auth.signOut();

@@ -213,9 +213,9 @@ export function scorePerformance(frames: readonly VoiceFrame[], lines: readonly 
 
 /** Short label for the result screen. */
 export function scoreLabel(score: number): string {
-  if (score >= 90) return "Siêu sao!";
-  if (score >= 75) return "Tuyệt vời";
-  if (score >= 60) return "Khá lắm";
-  if (score >= 40) return "Cố lên nhé";
-  return "Hát to lên nào";
+  if (score >= 90) return "Superstar!";
+  if (score >= 75) return "Amazing";
+  if (score >= 60) return "Nice singing";
+  if (score >= 40) return "Keep going";
+  return "Sing it louder!";
 }
