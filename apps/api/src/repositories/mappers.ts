@@ -1,4 +1,4 @@
-import type { LibrarySongDto, SongDto, TagDto } from "../types/songs.js";
+import type { LibrarySongDto, SongDetailDto, SongDto, TagDto } from "../types/songs.js";
 
 export function mapTag(value: unknown): TagDto {
   const row = value as Record<string, unknown>;
@@ -24,10 +24,21 @@ export function mapSong(value: unknown): SongDto {
     defaultKey: row.default_key === null || row.default_key === undefined ? null : String(row.default_key),
     difficulty: row.difficulty === null || row.difficulty === undefined ? null : String(row.difficulty),
     youtubeUrl: row.youtube_url === null || row.youtube_url === undefined ? null : String(row.youtube_url),
+    youtubeVideoId: row.youtube_video_id === null || row.youtube_video_id === undefined ? null : String(row.youtube_video_id),
+    hasSyncedLyrics: Boolean(row.has_synced_lyrics),
     createdAt: String(row.created_at ?? row.added_at ?? ""),
     updatedAt: String(row.updated_at ?? ""),
     tags: normalizeTags(row.tags ?? row.song_tags),
     ...(row.in_library !== undefined ? { inLibrary: Boolean(row.in_library) } : {})
+  };
+}
+
+export function mapSongDetail(value: unknown): SongDetailDto {
+  const row = value as Record<string, unknown>;
+  return {
+    ...mapSong(row),
+    lyricsLrc: row.lyrics_lrc === null || row.lyrics_lrc === undefined ? null : String(row.lyrics_lrc),
+    lyricsOffsetMs: Number(row.lyrics_offset_ms ?? 0)
   };
 }
 

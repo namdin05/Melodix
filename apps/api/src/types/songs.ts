@@ -12,10 +12,17 @@ export interface SongDto {
   defaultKey: string | null;
   difficulty: string | null;
   youtubeUrl: string | null;
+  youtubeVideoId: string | null;
+  hasSyncedLyrics: boolean;
   createdAt: string;
   updatedAt: string;
   tags: TagDto[];
   inLibrary?: boolean;
+}
+
+export interface SongDetailDto extends SongDto {
+  lyricsLrc: string | null;
+  lyricsOffsetMs: number;
 }
 
 export interface LibrarySongDto extends SongDto {
@@ -41,6 +48,7 @@ export interface SongSearchInput {
   languages?: string[];
   difficulties?: string[];
   tags?: string[];
+  playable?: boolean;
   sort: string;
   page: number;
   limit: number;
@@ -59,5 +67,7 @@ export interface SongWriteInput {
   defaultKey?: string | null;
   difficulty?: string | null;
   youtubeUrl?: string | null;
+  lyricsLrc?: string | null;
+  lyricsOffsetMs?: number;
   tagIds?: string[];
 }

@@ -27,7 +27,8 @@ export class LibraryRepository {
       p_favorite: input.favorite ?? null,
       p_sort: input.sort,
       p_page: input.page,
-      p_limit: input.limit
+      p_limit: input.limit,
+      p_playable: input.playable ?? null
     });
     throwDatabaseError(result.error, "Unable to search your library");
     const rows = (result.data ?? []) as Array<Record<string, unknown>>;

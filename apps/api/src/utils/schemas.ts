@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { canonicalYoutubeUrl, extractYoutubeVideoId } from "./youtube.js";
 
 export const genres = ["Pop", "Ballad", "Rock", "R&B", "Rap", "Indie"] as const;
 export const languages = ["Vietnamese", "English", "Korean", "Chinese", "Japanese", "Other"] as const;
@@ -32,6 +33,7 @@ const baseSearchShape = {
   language: listParam(),
   difficulty: listParam(),
   tags: listParam(),
+  playable: booleanParam,
   page: z.coerce.number().int().positive().max(100_000).default(1),
   limit: z.coerce.number().int().positive().max(100).default(20)
 };
@@ -45,6 +47,7 @@ export const catalogQuerySchema = z.object({
   languages: value.language,
   difficulties: value.difficulty,
   tags: value.tags,
+  playable: value.playable,
   sort: value.sort,
   page: value.page,
   limit: value.limit
@@ -65,15 +68,25 @@ export const libraryQuerySchema = z.object({
   tags: value.tags,
   keys: value.key,
   favorite: value.favorite,
+  playable: value.playable,
   sort: value.sort,
   page: value.page,
   limit: value.limit
 }));
 
-const optionalHttpUrl = z.union([
-  z.literal(""),
-  z.url().refine((value) => value.startsWith("http://") || value.startsWith("https://"), "URL must use http or https")
-]).optional().nullable().transform((value) => value || null);
+// Accepts any common YouTube link (or a bare video id) and stores a canonical watch URL.
+const optionalYoutubeUrl = z.string().trim().max(500).optional().nullable().transform((value, ctx) => {
+  if (!value) return null;
+  const id = extractYoutubeVideoId(value);
+  if (!id) {
+    ctx.addIssue({ code: "custom", message: "Must be a YouTube video link" });
+    return z.NEVER;
+  }
+  return canonicalYoutubeUrl(id);
+});
+
+const optionalLrc = z.string().max(100_000).optional().nullable()
+  .transform((value) => (value && value.trim() ? value.replace(/\r\n/g, "\n").trim() : null));
 
 export const songCreateSchema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -82,7 +95,9 @@ export const songCreateSchema = z.object({
   language: z.enum(languages).optional().nullable(),
   defaultKey: z.enum(songKeys).optional().nullable(),
   difficulty: z.enum(difficulties).optional().nullable(),
-  youtubeUrl: optionalHttpUrl,
+  youtubeUrl: optionalYoutubeUrl,
+  lyricsLrc: optionalLrc,
+  lyricsOffsetMs: z.number().int().min(-30_000).max(30_000).optional(),
   tagIds: z.array(z.string().regex(/^[1-9]\d*$/)).max(30).default([])
 }).strict();
 

@@ -35,7 +35,7 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
 
     const profile = profileResult.data as {
       id: string;
-      email: string;
+      email: string | null;
       display_name: string | null;
       role: AppRole;
     };
@@ -47,7 +47,8 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
         id: profile.id,
         email: profile.email,
         displayName: profile.display_name,
-        role: profile.role
+        role: profile.role,
+        isAnonymous: Boolean(data.user.is_anonymous)
       }
     };
     next();

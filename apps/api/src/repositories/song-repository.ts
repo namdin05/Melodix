@@ -1,8 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { PageMeta, SongDto, SongSearchInput, SongWriteInput } from "../types/songs.js";
+import type { PageMeta, SongDetailDto, SongDto, SongSearchInput, SongWriteInput } from "../types/songs.js";
 import { AppError } from "../utils/app-error.js";
 import { throwDatabaseError } from "../utils/supabase-error.js";
-import { mapSong } from "./mappers.js";
+import { mapSong, mapSongDetail } from "./mappers.js";
+
+const DETAIL_COLUMNS = "id,title,artist,genre,language,default_key,difficulty,youtube_url,youtube_video_id,has_synced_lyrics,lyrics_lrc,lyrics_offset_ms,created_at,updated_at,song_tags(tags(id,name))";
 
 export class SongRepository {
   constructor(private readonly db: SupabaseClient) {}
@@ -16,7 +18,8 @@ export class SongRepository {
       p_tags: input.tags ?? null,
       p_sort: input.sort,
       p_page: input.page,
-      p_limit: input.limit
+      p_limit: input.limit,
+      p_playable: input.playable ?? null
     });
     throwDatabaseError(result.error, "Unable to search songs");
     const rows = (result.data ?? []) as Array<Record<string, unknown>>;
@@ -32,17 +35,17 @@ export class SongRepository {
     };
   }
 
-  async findById(id: string): Promise<SongDto | null> {
+  async findById(id: string): Promise<SongDetailDto | null> {
     const result = await this.db
       .from("songs")
-      .select("id,title,artist,genre,language,default_key,difficulty,youtube_url,created_at,updated_at,song_tags(tags(id,name))")
+      .select(DETAIL_COLUMNS)
       .eq("id", id)
       .maybeSingle();
     throwDatabaseError(result.error, "Unable to load song");
-    return result.data ? mapSong(result.data) : null;
+    return result.data ? mapSongDetail(result.data) : null;
   }
 
-  async create(input: SongWriteInput): Promise<SongDto> {
+  async create(input: SongWriteInput): Promise<SongDetailDto> {
     const result = await this.db
       .from("songs")
       .insert(this.toDatabaseWrite(input))
@@ -61,7 +64,7 @@ export class SongRepository {
     return song;
   }
 
-  async update(id: string, input: Partial<SongWriteInput>): Promise<SongDto | null> {
+  async update(id: string, input: Partial<SongWriteInput>): Promise<SongDetailDto | null> {
     const current = await this.findById(id);
     if (!current) return null;
 
@@ -90,6 +93,8 @@ export class SongRepository {
     if (input.defaultKey !== undefined) result.default_key = input.defaultKey;
     if (input.difficulty !== undefined) result.difficulty = input.difficulty;
     if (input.youtubeUrl !== undefined) result.youtube_url = input.youtubeUrl;
+    if (input.lyricsLrc !== undefined) result.lyrics_lrc = input.lyricsLrc;
+    if (input.lyricsOffsetMs !== undefined) result.lyrics_offset_ms = input.lyricsOffsetMs;
     return result;
   }
 

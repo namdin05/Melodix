@@ -19,7 +19,7 @@ export function createApp(options: AppOptions = {}) {
   app.disable("x-powered-by");
   app.use(helmet());
   app.use(cors({ origin: env.CLIENT_ORIGIN, methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"] }));
-  app.use(express.json({ limit: "100kb" }));
+  app.use(express.json({ limit: "512kb" }));
   app.use(pinoHttp({ logger, redact: ["req.headers.authorization"] }));
   app.use("/api", buildApiRouter(options.authMiddleware));
   app.use(notFound);

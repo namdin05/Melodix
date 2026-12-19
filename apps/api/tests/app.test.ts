@@ -7,7 +7,7 @@ const userAuth: RequestHandler = (req, _res, next) => {
   req.auth = {
     accessToken: "test-token",
     db: {} as never,
-    user: { id: "user-a", email: "user@example.com", displayName: "User", role: "user" }
+    user: { id: "user-a", email: "user@example.com", displayName: "User", role: "user", isAnonymous: false }
   };
   next();
 };
@@ -16,7 +16,7 @@ const adminAuth: RequestHandler = (req, _res, next) => {
   req.auth = {
     accessToken: "test-token",
     db: {} as never,
-    user: { id: "admin-a", email: "admin@example.com", displayName: "Admin", role: "admin" }
+    user: { id: "admin-a", email: "admin@example.com", displayName: "Admin", role: "admin", isAnonymous: false }
   };
   next();
 };

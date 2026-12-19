@@ -4,9 +4,10 @@ export type AppRole = "user" | "admin";
 
 export interface RequestUser {
   id: string;
-  email: string;
+  email: string | null;
   displayName: string | null;
   role: AppRole;
+  isAnonymous: boolean;
 }
 
 export interface AuthContext {
