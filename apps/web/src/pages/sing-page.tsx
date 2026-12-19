@@ -63,6 +63,7 @@ export function SingPage() {
       <YouTubePlayer
         ref={player}
         videoId={song.youtubeVideoId}
+        title={song.title}
         onStateChange={(state) => { if (state === YT_STATE.ENDED && scoring) void finish(); }}
         onError={(code) => setPlayerError(youtubeErrorMessage(code))}
         className="aspect-video w-full bg-stage [&>div]:size-full [&_iframe]:size-full"

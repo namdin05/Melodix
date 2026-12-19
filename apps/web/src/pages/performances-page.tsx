@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/empty-state";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ErrorState } from "@/components/error-state";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ export function PerformancesPage() {
 function PerformanceRow({ performance: p }: { performance: Performance }) {
   const client = useQueryClient();
   const [audio, setAudio] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const load = useMutation({ mutationFn: () => api.performances.recordingUrl(p.id), onSuccess: (r) => setAudio(r.data.url), onError: (e) => toast.error(e.message) });
   const remove = useMutation({
     mutationFn: () => api.performances.remove(p.id),
@@ -49,6 +51,18 @@ function PerformanceRow({ performance: p }: { performance: Performance }) {
     {audio ? <audio src={audio} controls autoPlay className="w-full sm:w-72" />
       : p.recordingPath && <Button variant="outline" size="sm" onClick={() => load.mutate()} disabled={load.isPending}>{load.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Play className="size-4" />}Listen</Button>}
     {!p.recordingPath && <span className="flex items-center gap-1 text-xs text-muted"><Mic2 className="size-3" />score only</span>}
-    <Button variant="ghost" size="icon" aria-label="Delete performance" disabled={remove.isPending} onClick={() => { if (confirm("Delete this performance and its recording?")) remove.mutate(); }}><Trash2 className="size-4" /></Button>
+    <Button variant="ghost" size="icon" aria-label="Delete performance" disabled={remove.isPending} onClick={() => setConfirming(true)}><Trash2 className="size-4" /></Button>
+    <AlertDialog open={confirming} onOpenChange={setConfirming}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete this performance?</AlertDialogTitle>
+          <AlertDialogDescription>{p.recordingPath ? "The score and its recording are deleted." : "The score is deleted."} This cannot be undone.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={() => remove.mutate()}>Delete</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </CardContent></Card>;
 }

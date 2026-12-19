@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@melodix/shared/api-client";
 import type { Song } from "@melodix/shared/types";
 import { youtubeThumbnail } from "@melodix/shared/youtube";
-import { LoaderCircle, Plus, Search } from "lucide-react";
+import { LoaderCircle, Music, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,7 +32,7 @@ export function SongPicker({ onPick, pendingId }: { onPick(song: Song): void; pe
     {results.data && results.data.data.length === 0 && <p className="py-4 text-center text-sm text-muted">No karaoke-ready songs match. Only songs with a YouTube video can be queued.</p>}
     <ul className="divide-y divide-border">
       {results.data?.data.map((song) => <li key={song.id} className="flex items-center gap-3 py-2">
-        {song.youtubeVideoId && <img src={youtubeThumbnail(song.youtubeVideoId, "default")} alt="" className="h-10 w-16 shrink-0 rounded-md object-cover" loading="lazy" />}
+        {song.youtubeVideoId && <Thumbnail key={song.youtubeVideoId} videoId={song.youtubeVideoId} />}
         <div className="min-w-0 flex-1"><p className="truncate font-medium">{song.title}</p><p className="truncate text-xs text-muted">{song.artist}{song.hasSyncedLyrics ? " · lyrics" : ""}</p></div>
         <Button size="sm" onClick={() => onPick(song)} disabled={pendingId === song.id} aria-label={`Add ${song.title}`}>
           {pendingId === song.id ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" />}Add
@@ -40,4 +40,12 @@ export function SongPicker({ onPick, pendingId }: { onPick(song: Song): void; pe
       </li>)}
     </ul>
   </div>;
+}
+
+/** The video's thumbnail, or a note icon when the image cannot load (offline, blocked or removed). */
+function Thumbnail({ videoId }: { videoId: string }) {
+  const [failed, setFailed] = useState(false);
+  const box = "h-10 w-16 shrink-0 rounded-md bg-surface-raised";
+  if (failed) return <div className={`${box} grid place-items-center`} aria-hidden="true"><Music className="size-4 text-muted" /></div>;
+  return <img src={youtubeThumbnail(videoId, "default")} alt="" onError={() => setFailed(true)} className={`${box} object-cover`} loading="lazy" />;
 }

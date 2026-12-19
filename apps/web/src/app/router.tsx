@@ -1,7 +1,8 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, createHashRouter, type RouteObject } from "react-router-dom";
 import { AppShell } from "@/components/layout/app-shell";
 import { AuthLayout } from "@/components/layout/auth-layout";
+import { hashRouting } from "@/lib/config";
 import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from "./route-guards";
 const AdminDashboardPage = lazy(() => import("@/pages/admin-dashboard-page").then((module) => ({ default: module.AdminDashboardPage })));
 const AdminSongFormPage = lazy(() => import("@/pages/admin-song-form-page").then((module) => ({ default: module.AdminSongFormPage })));
@@ -27,7 +28,7 @@ function Page({ children }: { children: ReactNode }) {
   return <Suspense fallback={<div className="grid min-h-64 place-items-center"><div className="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-label="Loading page" /></div>}>{children}</Suspense>;
 }
 
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   { path: "/join/:code", element: <Page><JoinRoomPage /></Page> },
   { element: <PublicOnlyRoute />, children: [{ element: <AuthLayout />, children: [{ path: "/login", element: <Page><LoginPage /></Page> }, { path: "/register", element: <Page><RegisterPage /></Page> }] }] },
   { element: <ProtectedRoute />, children: [{ path: "/room/:code/screen", element: <Page><RoomScreenPage /></Page> }, { element: <AppShell />, children: [
@@ -50,4 +51,6 @@ export const router = createBrowserRouter([
     ] },
     { path: "*", element: <Page><NotFoundPage /></Page> }
   ] }] }
-]);
+];
+
+export const router = hashRouting ? createHashRouter(routes) : createBrowserRouter(routes);

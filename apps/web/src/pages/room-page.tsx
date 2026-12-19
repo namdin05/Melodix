@@ -10,6 +10,7 @@ import { useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/error-state";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,6 +24,7 @@ import { RoomQr } from "@/features/rooms/room-qr";
 import { SongPicker } from "@/features/rooms/song-picker";
 import { joinUrl, useRoomChannel, useRoomState } from "@/features/rooms/use-room";
 import { ApiError, api } from "@/lib/api-client";
+import { hashRouting } from "@/lib/config";
 import { cn } from "@/lib/utils";
 
 export function RoomPage() {
@@ -43,6 +45,7 @@ export function RoomPage() {
   });
 
   const [qrOpen, setQrOpen] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const run = async (key: string, fn: () => Promise<unknown>, success?: string) => {
     setPending(key);
@@ -76,8 +79,8 @@ export function RoomPage() {
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => setQrOpen(true)}><QrCode className="size-4" /><span className="font-mono tracking-widest">{room.code}</span></Button>
-        <Button variant="outline" onClick={() => void navigator.clipboard.writeText(joinUrl(room.code)).then(() => toast.success("Invite link copied"))}><Copy className="size-4" />Invite</Button>
-        {isHost && <Button asChild><Link to={`/room/${room.code}/screen`} target="_blank"><MonitorPlay className="size-4" />Open TV screen</Link></Button>}
+        <Button variant="outline" onClick={() => void copyInvite(room.code)}><Copy className="size-4" />Invite</Button>
+        {isHost && <Button asChild><Link to={`/room/${room.code}/screen`} target={hashRouting ? undefined : "_blank"}><MonitorPlay className="size-4" />Open TV screen</Link></Button>}
       </div>
     </div>
     {closed && <p className="rounded-xl border border-warning/30 bg-warning-soft p-3 text-sm text-warning">This room is closed.</p>}
@@ -118,8 +121,21 @@ export function RoomPage() {
     </div>
 
     {isHost && !closed && <div className="flex justify-end">
-      <Button variant="ghost" className="text-danger" disabled={pending === "close"} onClick={() => { if (confirm("Close this room for everyone?")) void run("close", () => api.rooms.close(room.id), "Room closed"); }}><Power className="size-4" />Close room</Button>
+      <Button variant="ghost" className="text-danger" disabled={pending === "close"} onClick={() => setConfirmClose(true)}><Power className="size-4" />Close room</Button>
     </div>}
+
+    <AlertDialog open={confirmClose} onOpenChange={setConfirmClose}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Close this room for everyone?</AlertDialogTitle>
+          <AlertDialogDescription>Guests can no longer join or add songs. The queue stays as it is.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep it open</AlertDialogCancel>
+          <AlertDialogAction onClick={() => void run("close", () => api.rooms.close(room.id), "Room closed")}>Close room</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
 
     <Dialog open={qrOpen} onOpenChange={setQrOpen}>
       <DialogContent className="max-w-xs text-center">
@@ -128,6 +144,17 @@ export function RoomPage() {
       </DialogContent>
     </Dialog>
   </div>;
+}
+
+/** Copies the join link; where the clipboard is refused, shows the link to copy by hand. */
+async function copyInvite(code: string) {
+  const url = joinUrl(code);
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.success("Invite link copied");
+  } catch {
+    toast("Copy this invite link", { description: url });
+  }
 }
 
 function QueueRow({ item, index, total, mine, isHost, busy, onMove, onRemove }: {

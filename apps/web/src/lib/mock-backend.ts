@@ -9,7 +9,7 @@ let instance: { backend: MockBackend; recordings: MockRecordings } | undefined;
 function mock() {
   if (!instance) {
     const recordings = browserRecordings();
-    const backend = createMockBackend({ storage: window.localStorage, transport: tabTransport(), recordings, latencyMs: latency() });
+    const backend = createMockBackend({ storage: browserStorage(), transport: tabTransport(), recordings, latencyMs: latency() });
     instance = { backend, recordings };
   }
   return instance;
@@ -25,10 +25,26 @@ function latency(): number {
   return Number.isFinite(value) && value >= 0 ? value : DEFAULT_LATENCY_MS;
 }
 
+/** localStorage when it works; otherwise undefined, and the demo data lives in memory until reload. */
+function browserStorage(): Storage | undefined {
+  try {
+    const storage = window.localStorage;
+    storage.setItem("melodix.mock.probe", "1");
+    storage.removeItem("melodix.mock.probe");
+    return storage;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Carries room updates and playback control to the other tabs of this browser. */
 function tabTransport(): MockTransport | undefined {
-  if (typeof BroadcastChannel === "undefined") return undefined;
-  const channel = new BroadcastChannel("melodix-mock");
+  let channel: BroadcastChannel;
+  try {
+    channel = new BroadcastChannel("melodix-mock");
+  } catch {
+    return undefined;
+  }
   return {
     post: (event) => channel.postMessage(event),
     subscribe: (listener) => {

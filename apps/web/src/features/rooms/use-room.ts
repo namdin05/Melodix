@@ -4,7 +4,7 @@ import { ROOM_CONTROL_EVENT, roomChannelName, type RoomControlMessage } from "@m
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api-client";
-import { isMock } from "@/lib/config";
+import { appUrl, isMock } from "@/lib/config";
 import { mockBackend } from "@/lib/mock-backend";
 import { getSupabase } from "@/lib/supabase";
 
@@ -91,4 +91,4 @@ function useMockRoomChannel(roomId: string | undefined, code: string, onControl?
 
 export const useRoomChannel = isMock ? useMockRoomChannel : useSupabaseRoomChannel;
 
-export const joinUrl = (code: string) => `${window.location.origin}/join/${code}`;
+export const joinUrl = (code: string) => appUrl(`/join/${code}`);

@@ -3,9 +3,9 @@ import { queryKeys } from "@melodix/shared/api-client";
 import { parseLrc } from "@melodix/shared/lrc";
 import type { RoomControlMessage } from "@melodix/shared/types";
 import { YT_STATE } from "@melodix/shared/youtube";
-import { Maximize, Music2, Play } from "lucide-react";
+import { ArrowLeft, Maximize, Music2, Play } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { LyricsView } from "@/features/karaoke/lyrics-view";
 import { usePlaybackClock } from "@/features/karaoke/use-playback-clock";
@@ -84,8 +84,9 @@ export function RoomScreenPage() {
         <RoomQr code={room.code} size={220} />
         <div className="flex justify-center gap-3">
           <Button size="lg" onClick={() => setStarted(true)}><Play className="size-5" />Start the show</Button>
-          <Button size="lg" variant="secondary" onClick={() => { setStarted(true); void document.documentElement.requestFullscreen?.(); }}><Maximize className="size-5" />Full screen</Button>
+          <Button size="lg" variant="secondary" onClick={() => { setStarted(true); void document.documentElement.requestFullscreen?.()?.catch(() => undefined); }}><Maximize className="size-5" />Full screen</Button>
         </div>
+        <Link to={`/room/${room.code}`} className="focus-ring inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-stage-ink/70 hover:text-stage-ink"><ArrowLeft className="size-4" />Back to room</Link>
         {!isHost && <p className="text-sm text-stage-ink/60">Only the host's screen moves the queue forward.</p>}
       </div>
     </div>}
@@ -95,6 +96,7 @@ export function RoomScreenPage() {
         ? <YouTubePlayer
             ref={player}
             videoId={playing.song.youtubeVideoId}
+            title={playing.song.title}
             autoplay
             controls={false}
             onStateChange={(s) => { if (s === YT_STATE.ENDED) void advance(); }}
@@ -115,6 +117,7 @@ export function RoomScreenPage() {
     </div>}
 
     <footer className="flex items-center gap-6 border-t border-stage-ink/10 bg-stage-raised px-6 py-3">
+      <Link to={`/room/${room.code}`} aria-label="Back to room" className="focus-ring grid size-10 shrink-0 place-items-center rounded-full text-stage-ink/60 hover:bg-stage-ink/10 hover:text-stage-ink"><ArrowLeft className="size-5" /></Link>
       <RoomQr code={room.code} size={72} className="p-1.5 [&>span]:text-xs" />
       <div className="min-w-0 flex-1">
         {playing && <p className="truncate text-lg"><span className="text-stage-ink/60">Now:</span> {playing.song.title} — <span className="text-highlight">{playing.singerName}</span>{!isPlaying && started && <span className="ml-2 text-stage-ink/60">(paused)</span>}</p>}

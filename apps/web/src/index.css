@@ -53,6 +53,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
   outline-offset: 2px;
 }
 
+@keyframes eq-bounce { from { height: 25%; } to { height: 100%; } }
+.eq-bar { height: 45%; animation: eq-bounce 0.9s ease-in-out infinite alternate; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  .eq-bar { animation: none; }
 }

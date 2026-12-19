@@ -90,6 +90,7 @@ Trong giai đoạn hoàn thiện UI/UX, web và mobile chạy hoàn toàn bằng
 - **Đặt lại dữ liệu**: *Reset demo data* ở trang đăng nhập, trong menu tài khoản (web) hoặc tab *Me* (mobile).
 - **Độ trễ giả lập**: mỗi lệnh chờ 200 ms để thấy trạng thái loading; đổi bằng `VITE_MOCK_LATENCY_MS` hoặc `EXPO_PUBLIC_MOCK_LATENCY_MS` (`0` là tắt).
 - **Giới hạn**: dữ liệu không chia sẻ giữa các thiết bị hay trình duyệt khác nhau, nên điện thoại chưa vào được phòng đang mở trên laptop. Muốn thử với nhiều thiết bị thật thì chuyển sang Supabase.
+- **Bản tĩnh để xem thử**: `npm run build:static -w @melodix/web` tạo `apps/web/dist-static/`, đặt lên host tĩnh nào cũng chạy (đường dẫn tương đối, route nằm sau dấu `#`, ví dụ `#/room/K7M2QX`). Nơi chặn YouTube (khung xem có CSP chặt) thì trình phát chuyển sang bản xem trước không tiếng, lời vẫn chạy theo thời gian. Nơi chặn lưu trữ trình duyệt thì dữ liệu demo chỉ giữ đến khi tải lại trang.
 
 Backend demo nằm trong `packages/shared/src/mock/`. Nó dùng đúng interface `MelodixApi` của API client và làm theo các quy tắc của API và SQL (quyền chủ phòng, tối đa 10 bài chờ mỗi người, chỉ bài có video mới vào hàng chờ, tìm kiếm không dấu, mã lỗi), có test riêng. Khi nối database chỉ cần đổi biến môi trường, không phải sửa UI.
 
