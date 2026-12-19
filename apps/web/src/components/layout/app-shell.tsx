@@ -1,11 +1,14 @@
 import {
-  BookOpen, Gauge, Headphones, LayoutDashboard, Library, LogOut, Mic2, Music2, PartyPopper, Tags, UserRound
+  BookOpen, Gauge, Headphones, LayoutDashboard, Library, LogOut, Mic2, Music2, PartyPopper, RotateCcw, Tags, UserRound
 } from "lucide-react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { useAuth } from "@/app/auth-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { isMock } from "@/lib/config";
+import { mockBackend } from "@/lib/mock-backend";
 import { cn, initials } from "@/lib/utils";
 
 const userNav = [
@@ -61,5 +64,10 @@ function NavItem({ to, label, icon: Icon, end }: { to: string; label: string; ic
 }
 
 function UserMenu({ profile, onLogout, compact = false }: { profile: NonNullable<ReturnType<typeof useAuth>["profile"]>; onLogout(): void; compact?: boolean }) {
-  return <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className={cn("h-auto justify-start p-2", compact && "w-full")}><span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-bold text-primary">{initials(profile.displayName, profile.email)}</span>{!compact && <span className="hidden text-left sm:block"><span className="block max-w-36 truncate text-sm">{profile.displayName || profile.email}</span></span>}{compact && <span className="min-w-0 text-left"><span className="block truncate">{profile.displayName || profile.email}</span><span className="block text-xs font-normal text-muted">{profile.email}</span></span>}</Button></DropdownMenuTrigger><DropdownMenuContent align={compact ? "start" : "end"}><div className="px-3 py-2"><p className="truncate text-sm font-medium">{profile.displayName || "Karaoke singer"}</p>{profile.role === "admin" && <Badge className="mt-1 border-primary/30 bg-primary-soft text-primary">Admin</Badge>}</div><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => location.assign("/profile")}><UserRound className="size-4" />Profile</DropdownMenuItem><DropdownMenuItem className="text-danger" onSelect={onLogout}><LogOut className="size-4" />Logout</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
+  return <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className={cn("h-auto justify-start p-2", compact && "w-full")}><span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-bold text-primary">{initials(profile.displayName, profile.email)}</span>{!compact && <span className="hidden text-left sm:block"><span className="block max-w-36 truncate text-sm">{profile.displayName || profile.email}</span></span>}{compact && <span className="min-w-0 text-left"><span className="block truncate">{profile.displayName || profile.email}</span><span className="block text-xs font-normal text-muted">{profile.email}</span></span>}</Button></DropdownMenuTrigger><DropdownMenuContent align={compact ? "start" : "end"}><div className="px-3 py-2"><p className="truncate text-sm font-medium">{profile.displayName || "Karaoke singer"}</p>{profile.role === "admin" && <Badge className="mt-1 border-primary/30 bg-primary-soft text-primary">Admin</Badge>}{isMock && <p className="mt-1 text-xs text-muted">Demo data, saved in this browser</p>}</div><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => location.assign("/profile")}><UserRound className="size-4" />Profile</DropdownMenuItem>{isMock && <DropdownMenuItem onSelect={resetDemo}><RotateCcw className="size-4" />Reset demo data</DropdownMenuItem>}<DropdownMenuItem className="text-danger" onSelect={onLogout}><LogOut className="size-4" />Logout</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
+}
+
+function resetDemo() {
+  mockBackend().reset();
+  toast.success("Demo data reset");
 }

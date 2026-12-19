@@ -5,6 +5,8 @@ import { FlatList, Text, View } from "react-native";
 import { Button, Card, Muted, Title, styles } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { isMock } from "@/lib/config";
+import { mockBackend } from "@/lib/mock";
 import { colors } from "@/lib/theme";
 
 export default function MeScreen() {
@@ -20,6 +22,11 @@ export default function MeScreen() {
         <Muted>{profile?.isAnonymous ? "Guest session – create an account to keep your data." : profile?.email}</Muted>
         <Button title="Sign out" variant="secondary" onPress={() => void logout()} />
       </Card>
+      {isMock && <Card>
+        <Title style={{ fontSize: 18 }}>Demo data</Title>
+        <Muted>Everything is saved on this device only. Resetting puts the demo songs, rooms and people back as they started.</Muted>
+        <Button title="Reset demo data" variant="secondary" onPress={() => mockBackend().reset()} />
+      </Card>}
       <Title style={{ fontSize: 18 }}>My performances</Title>
     </View>}
     data={performances.data?.data ?? []}

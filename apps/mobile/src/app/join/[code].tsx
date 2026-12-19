@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth";
 export default function JoinScreen() {
   const { code: raw } = useLocalSearchParams<{ code: string }>();
   const code = (raw ?? "").toUpperCase();
-  const { session, profile, signInAsGuest } = useAuth();
+  const { user, profile, signInAsGuest } = useAuth();
   const [name, setName] = useState(profile?.displayName ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -18,7 +18,7 @@ export default function JoinScreen() {
     setError("");
     setBusy(true);
     try {
-      if (!session) await signInAsGuest(name.trim());
+      if (!user) await signInAsGuest(name.trim());
       await api.rooms.join({ code, displayName: name.trim() });
       router.replace(`/room/${code}`);
     } catch (e) {
@@ -34,6 +34,6 @@ export default function JoinScreen() {
     <Field label="Your name" value={name} onChangeText={setName} maxLength={40} autoFocus placeholder="Shown next to your songs" />
     <ErrorText>{error}</ErrorText>
     <Button title="Join and pick songs" onPress={() => void join()} loading={busy} disabled={!name.trim()} />
-    {!session && <Muted>No account needed to join.</Muted>}
+    {!user && <Muted>No account needed to join.</Muted>}
   </ScrollView>;
 }

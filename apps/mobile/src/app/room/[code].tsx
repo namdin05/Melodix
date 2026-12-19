@@ -8,7 +8,7 @@ import { SongRow } from "@/components/song-row";
 import { Button, Card, ErrorText, Muted, Title, styles } from "@/components/ui";
 import { useRoomChannel, useRoomState } from "@/features/use-room";
 import { api } from "@/lib/api";
-import { config } from "@/lib/config";
+import { config, isMock } from "@/lib/config";
 import { colors } from "@/lib/theme";
 import { ApiError } from "@melodix/shared/api-client";
 
@@ -48,7 +48,7 @@ export default function RoomScreen() {
     {closed && <Muted>This room is closed.</Muted>}
 
     <Card>
-      <Muted>NOW SINGING</Muted>
+      <Muted>Now singing</Muted>
       {playing
         ? <View><Title style={{ fontSize: 18 }}>{playing.song.title}</Title><Muted>{playing.song.artist} · {playing.singerName}</Muted></View>
         : <Muted>{upNext.length ? (isHost ? "Start from here or the TV screen." : "Waiting for the host.") : "Queue is empty."}</Muted>}
@@ -59,7 +59,9 @@ export default function RoomScreen() {
           <Button small variant="secondary" title="Next song" loading={busy === "skip"} onPress={() => void run("skip", () => api.rooms.advance(room.id, { fromItemId: playing.id, skip: true }))} />
         </>}
       </View>}
-      {isHost && <Muted style={{ fontSize: 12 }}>Open {config.webUrl.replace(/^https?:\/\//, "")}/room/{room.code}/screen on the TV.</Muted>}
+      {isHost && (isMock
+        ? <Muted style={{ fontSize: 12 }}>Demo data: this room is saved on this phone only, so a TV cannot open it yet.</Muted>
+        : <Muted style={{ fontSize: 12 }}>Open {config.webUrl.replace(/^https?:\/\//, "")}/room/{room.code}/screen on the TV.</Muted>)}
     </Card>
 
     <Card>

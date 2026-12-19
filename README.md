@@ -38,21 +38,29 @@ Nguyên tắc bảo mật giữ nguyên từ dự án gốc: client chỉ dùng 
 
 Yêu cầu: Node.js 22+, npm 10+.
 
+Mặc định web và mobile chạy bằng **dữ liệu demo** (xem mục [Dữ liệu demo](#dữ-liệu-demo-chế-độ-mock)), không cần database, API hay file `.env`:
+
 ```bash
 npm install
-cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env
-npm run dev            # API :4000 + web :5173
+npm run dev            # web :5173
 ```
 
-Mobile (cần app Expo Go hoặc development build):
+Mobile (Expo Go, development build, hoặc bấm `w` để mở bản web):
 
 ```bash
-cp apps/mobile/.env.example apps/mobile/.env.local
 npm run dev:mobile
 ```
 
-`EXPO_PUBLIC_WEB_URL` phải là địa chỉ web đã deploy: app gọi `<web>/api` và dùng địa chỉ này làm referrer cho YouTube player.
+Chạy với Supabase thật: chép các file `.env.example`, đặt `VITE_DATA_SOURCE=supabase` (web) và `EXPO_PUBLIC_DATA_SOURCE=supabase` (mobile), điền các biến còn lại, rồi chạy API cùng web:
+
+```bash
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
+cp apps/mobile/.env.example apps/mobile/.env.local
+npm run dev:full       # API :4000 + web :5173
+```
+
+Ở chế độ Supabase, `EXPO_PUBLIC_WEB_URL` phải là địa chỉ web đã deploy: app gọi `<web>/api` và dùng địa chỉ này làm referrer cho YouTube player.
 
 Kiểm tra chất lượng:
 
@@ -65,6 +73,25 @@ Test database (cần một PostgreSQL 16+ trống, không phải project Supabas
 ```bash
 PGHOST=localhost PGUSER=postgres supabase/tests/run-local.sh
 ```
+
+## Dữ liệu demo (chế độ mock)
+
+Trong giai đoạn hoàn thiện UI/UX, web và mobile chạy hoàn toàn bằng dữ liệu demo: không gọi API, không cần Supabase. `VITE_DATA_SOURCE` (web) và `EXPO_PUBLIC_DATA_SOURCE` (mobile) mặc định là `mock`; đổi thành `supabase` khi nối database.
+
+- **Lưu ở đâu**: web lưu trong `localStorage` của trình duyệt (bản thu trong IndexedDB), mobile lưu trên máy. Tải lại trang không mất dữ liệu.
+- **Tài khoản demo**: bấm chọn ở trang đăng nhập, hoặc nhập email với mật khẩu bất kỳ.
+  - An (`an@melodix.demo`): admin, chủ phòng demo.
+  - Lan (`lan@melodix.demo`): có 4 bài trong thư viện, đang hát trong phòng demo.
+  - Thảo (`thao@melodix.demo`): thư viện trống, để xem màn hình của người mới.
+  - Đăng ký tài khoản mới và vào phòng với tư cách khách cũng dùng được.
+- **Phòng demo**: "Sinh nhật Lan", mã `K7M2QX`, đang phát một bài và có 4 bài chờ.
+- **Catalog**: 27 bài như `supabase/seed.sql`. 8 bài đã gắn video karaoke YouTube cho phép nhúng (đã kiểm tra), 6 bài có lời đồng bộ. Lời trong dữ liệu demo là câu viết riêng cho demo, không phải lời thật của bài hát.
+- **Thử realtime**: các tab trong cùng một trình duyệt dùng chung dữ liệu. Mở `/room/K7M2QX` và `/room/K7M2QX/screen` ở hai tab: thêm, xoá, chuyển bài hay tạm dừng ở tab này thì tab kia cập nhật ngay.
+- **Đặt lại dữ liệu**: *Reset demo data* ở trang đăng nhập, trong menu tài khoản (web) hoặc tab *Me* (mobile).
+- **Độ trễ giả lập**: mỗi lệnh chờ 200 ms để thấy trạng thái loading; đổi bằng `VITE_MOCK_LATENCY_MS` hoặc `EXPO_PUBLIC_MOCK_LATENCY_MS` (`0` là tắt).
+- **Giới hạn**: dữ liệu không chia sẻ giữa các thiết bị hay trình duyệt khác nhau, nên điện thoại chưa vào được phòng đang mở trên laptop. Muốn thử với nhiều thiết bị thật thì chuyển sang Supabase.
+
+Backend demo nằm trong `packages/shared/src/mock/`. Nó dùng đúng interface `MelodixApi` của API client và làm theo các quy tắc của API và SQL (quyền chủ phòng, tối đa 10 bài chờ mỗi người, chỉ bài có video mới vào hàng chờ, tìm kiếm không dấu, mã lỗi), có test riêng. Khi nối database chỉ cần đổi biến môi trường, không phải sửa UI.
 
 ## Cài đặt Supabase
 
@@ -115,7 +142,7 @@ Một bài hát được hát khi có link YouTube:
 2. Bấm *Search YouTube for a karaoke version*, chọn video cho phép nhúng, dán link (mọi dạng link YouTube đều được, server lưu dạng chuẩn).
 3. Bấm *Find on LRCLIB* để lấy lời đồng bộ (hoặc dán LRC), lưu, rồi mở trang Sing để chỉnh *Offset* cho khớp phần intro của video karaoke.
 
-Seed mẫu chưa có link YouTube: cần admin gắn video cho từng bài.
+Seed SQL mẫu (`supabase/seed.sql`) chưa có link YouTube: cần admin gắn video cho từng bài. Dữ liệu demo đã có sẵn 8 bài.
 
 ## Chấm điểm hoạt động thế nào
 
@@ -129,17 +156,18 @@ Bài không có lời đồng bộ thì chấm theo độ ổn định và thờ
 
 ## Deploy
 
-- **Web + API**: một project Vercel tại thư mục gốc (`vercel.json`). Biến môi trường: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. CSP đã cho phép YouTube player, `Permissions-Policy` cho phép mic.
+- **Web + API**: một project Vercel tại thư mục gốc (`vercel.json`). Không có biến môi trường nào thì bản deploy chạy bằng dữ liệu demo. Để dùng database, đặt `VITE_DATA_SOURCE=supabase`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. CSP đã cho phép YouTube player, `Permissions-Policy` cho phép mic.
 - **Mobile**: `npx eas-cli@latest build` trong `apps/mobile` (bundle id `com.melodix.karaoke`).
 
 ## Trạng thái và việc tiếp theo
 
-Đã có: monorepo, schema + RLS + RPC phòng hát, API, web đầy đủ (hát solo, phòng hát, màn hình TV, chấm điểm, bản thu, admin lời/video), app mobile (phòng hát, quét QR, tìm bài, thư viện, xem video + lời).
+Đã có: monorepo, schema + RLS + RPC phòng hát, API, web đầy đủ (hát solo, phòng hát, màn hình TV, chấm điểm, bản thu, admin lời/video), app mobile (phòng hát, quét QR, tìm bài, thư viện, xem video + lời), chế độ dữ liệu demo cho cả web và mobile.
 
 Chưa có:
 
+- Nối lại database: hiện web và mobile mặc định chạy bằng dữ liệu demo.
 - Áp dụng migration karaoke lên project Supabase đang chạy (xem mục Cài đặt Supabase).
 - Chấm điểm trên app mobile (cần module audio native như `react-native-audio-api` và development build). Trong lúc chờ, người hát dùng web trên điện thoại (link QR mở web) để chấm điểm.
 - Giai điệu tham chiếu (MIDI/pitch track) để chấm đúng nốt.
-- Gắn video YouTube + lời cho catalog mẫu.
+- Gắn video YouTube + lời cho seed SQL (dữ liệu demo đã có 8 bài).
 - Đa ngôn ngữ giao diện (hiện là tiếng Anh).

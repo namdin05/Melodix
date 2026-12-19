@@ -9,7 +9,7 @@ import { colors } from "@/lib/theme";
 void SplashScreen.preventAutoHideAsync();
 
 function Navigation() {
-  const { session, profile, loading } = useAuth();
+  const { user, profile, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
@@ -18,12 +18,12 @@ function Navigation() {
     void SplashScreen.hideAsync();
     const first = segments[0] as string | undefined;
     const publicRoute = first === "(auth)" || first === "join";
-    if (!session || !profile) {
+    if (!user || !profile) {
       if (!publicRoute) router.replace("/(auth)/login");
     } else if (first === "(auth)") {
       router.replace("/");
     }
-  }, [loading, profile, router, segments, session]);
+  }, [loading, profile, router, segments, user]);
 
   return <Stack screenOptions={{
     headerStyle: { backgroundColor: colors.background },

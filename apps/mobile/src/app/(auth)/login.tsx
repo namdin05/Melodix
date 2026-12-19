@@ -1,8 +1,10 @@
 import { Link } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { DemoAccounts } from "@/components/demo-accounts";
 import { Button, ErrorText, Field, Muted, Title, styles } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { isMock } from "@/lib/config";
 import { colors } from "@/lib/theme";
 
 export default function LoginScreen() {
@@ -31,6 +33,7 @@ export default function LoginScreen() {
       <Button title="Sign in" onPress={() => void submit()} loading={busy} disabled={!email || !password} />
       <Link href="/(auth)/register" asChild><Button title="Create an account" variant="ghost" /></Link>
       <Link href="/scan" asChild><Button title="Join a room as a guest" variant="secondary" /></Link>
+      {isMock && <DemoAccounts />}
     </ScrollView>
   </KeyboardAvoidingView>;
 }

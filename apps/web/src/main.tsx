@@ -9,4 +9,4 @@ import "@/index.css";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } } });
 
-createRoot(document.getElementById("root")!).render(<StrictMode><QueryClientProvider client={queryClient}><AuthProvider><RouterProvider router={router} /><Toaster theme="dark" richColors position="top-right" /></AuthProvider></QueryClientProvider></StrictMode>);
+createRoot(document.getElementById("root")!).render(<StrictMode><QueryClientProvider client={queryClient}><AuthProvider><RouterProvider router={router} /><Toaster theme="light" richColors position="top-right" /></AuthProvider></QueryClientProvider></StrictMode>);

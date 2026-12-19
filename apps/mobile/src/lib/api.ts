@@ -1,11 +1,15 @@
-import { createApiClient } from "@melodix/shared/api-client";
-import { config } from "./config";
-import { supabase } from "./supabase";
+import { createApiClient, type MelodixApi } from "@melodix/shared/api-client";
+import { config, isMock } from "./config";
+import { mockBackend } from "./mock";
+import { getSupabase } from "./supabase";
 
-export const api = createApiClient({
-  baseUrl: `${config.webUrl}/api`,
-  getAccessToken: async () => (await supabase.auth.getSession()).data.session?.access_token
-});
+/** In mock mode the demo backend answers on the device; otherwise calls go to the Express API. */
+export const api: MelodixApi = isMock
+  ? mockBackend().api
+  : createApiClient({
+      baseUrl: `${config.webUrl}/api`,
+      getAccessToken: async () => (await getSupabase().auth.getSession()).data.session?.access_token
+    });
 
 /** Extracts a room code from a scanned QR (https://…/join/ABC234) or typed text. */
 export function parseRoomCode(input: string): string | null {
