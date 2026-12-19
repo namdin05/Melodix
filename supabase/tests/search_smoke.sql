@@ -48,7 +48,8 @@ begin
   into page_count, reported_total
   from public.search_catalog_songs(p_page => 1, p_limit => 5);
   assert page_count = 5, 'Page limit failed';
-  assert reported_total = 27, 'Catalog total count failed';
+  -- The seed's 27 songs plus any rows a migration fixture added before it.
+  assert reported_total = (select count(*) from public.songs), 'Catalog total count failed';
 
   select count(*) into rls_table_count
   from pg_class

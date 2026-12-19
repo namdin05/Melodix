@@ -68,7 +68,40 @@ PGHOST=localhost PGUSER=postgres supabase/tests/run-local.sh
 
 ## Cài đặt Supabase
 
-1. Áp dụng các migration trong `supabase/migrations/` theo thứ tự, rồi chạy `supabase/seed.sql`.
+1. Áp dụng migration.
+   - Project mới: chạy các migration trong `supabase/migrations/` theo thứ tự, rồi chạy `supabase/seed.sql`.
+   - Project `songs` đang chạy (đã có migration `20260901134750`): chỉ cần đẩy migration karaoke `20261219120000`. Cần [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) và mật khẩu database:
+
+     ```bash
+     npx supabase login
+     ```
+
+     ```bash
+     npx supabase link --project-ref pjlevqzdytmiuzjllxcp
+     ```
+
+     ```bash
+     npx supabase migration list
+     ```
+
+     Ở bước này, `20260901134750` phải có ở cả cột Local và Remote. Nếu Remote ghi phiên bản khác, dừng lại và đối chiếu lịch sử trước khi đẩy.
+
+     `--dry-run` chỉ liệt kê migration sẽ được đẩy, chưa thay đổi gì:
+
+     ```bash
+     npx supabase db push --dry-run
+     ```
+
+     ```bash
+     npx supabase db push
+     ```
+
+   - Link YouTube lưu trước migration (playlist, trang tìm kiếm…) được giữ nguyên; bài đó chỉ chưa hát được cho tới khi admin thay bằng link video. Liệt kê các bài cần sửa, và khi đã sửa hết thì bật kiểm tra cho cả dữ liệu cũ:
+
+     ```sql
+     select id, title, youtube_url from public.songs where youtube_url is not null and youtube_video_id is null;
+     alter table public.songs validate constraint songs_youtube_url_is_video_check;
+     ```
 2. **Authentication → Sign In / Providers → Anonymous sign-ins: bật** để khách quét QR vào phòng mà không cần tài khoản.
 3. **Realtime**: migration đã thêm `queue_items`, `rooms`, `room_members` vào publication `supabase_realtime` và tạo policy cho kênh broadcast riêng tư `room:{id}`. Trong *Realtime Settings*, tắt "Allow public access" để chỉ kênh private hoạt động.
 4. Storage: migration tạo bucket riêng tư `recordings` (tối đa 50 MB/file), mỗi người chỉ đọc/ghi thư mục `recordings/{user_id}/`.
@@ -105,6 +138,7 @@ Bài không có lời đồng bộ thì chấm theo độ ổn định và thờ
 
 Chưa có:
 
+- Áp dụng migration karaoke lên project Supabase đang chạy (xem mục Cài đặt Supabase).
 - Chấm điểm trên app mobile (cần module audio native như `react-native-audio-api` và development build). Trong lúc chờ, người hát dùng web trên điện thoại (link QR mở web) để chấm điểm.
 - Giai điệu tham chiếu (MIDI/pitch track) để chấm đúng nốt.
 - Gắn video YouTube + lời cho catalog mẫu.

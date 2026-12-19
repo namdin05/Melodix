@@ -30,6 +30,19 @@ begin
   exception when check_violation then null;
   end;
 
+  -- Links saved before the migration are kept; only new writes must be video links.
+  assert (select youtube_video_id from public.songs where title = 'Legacy Video Link') = 'BBBBBBBBBBB',
+    'id not derived for an existing row';
+  assert (select youtube_video_id is null and youtube_url is not null from public.songs where title = 'Legacy Playlist Link'),
+    'legacy non-video link was not kept';
+  assert not (select convalidated from pg_constraint where conname = 'songs_youtube_url_is_video_check'),
+    'video check should be NOT VALID';
+  begin
+    update public.songs set title = 'Legacy Playlist Link (edited)' where title = 'Legacy Playlist Link';
+    assert false, 'editing a song must require a video link';
+  exception when check_violation then null;
+  end;
+
   -- Anonymous profile without email is created.
   assert exists (select 1 from public.profiles where id = '00000000-0000-0000-0000-0000000000d4' and email is null),
     'anonymous profile missing';
@@ -41,7 +54,8 @@ set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000a1';
 do $$
 begin
-  assert (select count(*) from public.search_catalog_songs(p_playable => true)) = 2, 'playable filter wrong';
+  -- Two songs linked above plus the pre-migration fixture with a video link.
+  assert (select count(*) from public.search_catalog_songs(p_playable => true)) = 3, 'playable filter wrong';
   assert (select bool_and(youtube_video_id is not null) from public.search_catalog_songs(p_playable => true)), 'playable rows lack id';
   assert (select count(*) from public.search_catalog_songs(p_query => 'noi nay', p_playable => true)) = 1, 'search + playable failed';
 end;
@@ -110,6 +124,38 @@ begin
     insert into public.queue_items (room_id, song_id, requested_by, singer_name, position)
     values (v_room, v_song, auth.uid(), 'Lan', 99);
     assert false, 'direct queue insert allowed';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+-- Realtime broadcast on the room channel: members may send and receive.
+do $$
+declare
+  v_topic text := 'room:' || (select room_id from ctx);
+begin
+  perform set_config('realtime.topic', v_topic, true);
+  insert into realtime.messages (topic, extension, event, payload) values (v_topic, 'broadcast', 'control', '{}');
+  assert (select count(*) from realtime.messages where topic = v_topic) = 1, 'member cannot read room broadcast';
+  -- Malformed or foreign topics are denied without raising an error.
+  perform set_config('realtime.topic', 'room:lobby', true);
+  assert (select count(*) from realtime.messages) = 0, 'malformed room topic readable';
+  perform set_config('realtime.topic', 'user:' || auth.uid(), true);
+  assert (select count(*) from realtime.messages) = 0, 'foreign topic readable';
+end;
+$$;
+
+-- Outsiders can neither read nor send on the room channel.
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000c3';
+do $$
+declare
+  v_topic text := 'room:' || (select room_id from ctx);
+begin
+  perform set_config('realtime.topic', v_topic, true);
+  assert (select count(*) from realtime.messages) = 0, 'outsider reads room broadcast';
+  begin
+    insert into realtime.messages (topic, extension, event, payload) values (v_topic, 'broadcast', 'control', '{}');
+    assert false, 'outsider sent a room broadcast';
   exception when insufficient_privilege then null;
   end;
 end;

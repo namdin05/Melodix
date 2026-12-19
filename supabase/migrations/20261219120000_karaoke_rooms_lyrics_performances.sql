@@ -56,13 +56,19 @@ alter table public.songs
   add column has_synced_lyrics boolean generated always as (
     coalesce(lyrics_lrc ~ '\[[0-9]{1,3}:[0-9]{1,2}([.:][0-9]{1,3})?\]', false)
   ) stored,
-  add constraint songs_youtube_url_is_video_check check (
-    youtube_url is null or youtube_video_id is not null
-  ),
   add constraint songs_lyrics_lrc_length_check check (
     lyrics_lrc is null or char_length(lyrics_lrc) <= 100000
   ),
   add constraint songs_lyrics_offset_check check (lyrics_offset_ms between -30000 and 30000);
+
+-- Before this migration youtube_url accepted any http(s) link. NOT VALID keeps existing rows
+-- as they are (a non-video link just leaves the song unplayable) while every new insert or
+-- update must use a YouTube video link. After fixing old links, run:
+--   alter table public.songs validate constraint songs_youtube_url_is_video_check;
+alter table public.songs
+  add constraint songs_youtube_url_is_video_check check (
+    youtube_url is null or youtube_video_id is not null
+  ) not valid;
 
 create index songs_playable_idx on public.songs (created_at desc, id desc) where youtube_video_id is not null;
 
@@ -579,11 +585,31 @@ as $$
   );
 $$;
 
+-- Realtime broadcast topics look like `room:<uuid>`. Anything else is denied without
+-- raising a cast error, so other private channels are never broken by these policies.
+create or replace function private.can_access_room_topic(p_topic text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if p_topic is null
+     or p_topic !~ '^room:[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$' then
+    return false;
+  end if;
+  return private.is_room_member(substr(p_topic, 6)::uuid);
+end;
+$$;
+
 grant usage on schema private to authenticated;
 revoke execute on function private.is_room_member(uuid) from public, anon;
 revoke execute on function private.is_room_host(uuid) from public, anon;
 grant execute on function private.is_room_member(uuid) to authenticated;
 grant execute on function private.is_room_host(uuid) to authenticated;
+revoke execute on function private.can_access_room_topic(text) from public, anon;
+grant execute on function private.can_access_room_topic(text) to authenticated;
 
 alter table public.rooms enable row level security;
 alter table public.room_members enable row level security;
@@ -880,16 +906,14 @@ begin
       create policy room_members_receive_broadcast on realtime.messages for select to authenticated
       using (
         realtime.messages.extension = 'broadcast'
-        and (select realtime.topic()) like 'room:%'
-        and private.is_room_member(nullif(substr((select realtime.topic()), 6), '')::uuid)
+        and private.can_access_room_topic((select realtime.topic()))
       )
     $policy$;
     execute $policy$
       create policy room_members_send_broadcast on realtime.messages for insert to authenticated
       with check (
         realtime.messages.extension = 'broadcast'
-        and (select realtime.topic()) like 'room:%'
-        and private.is_room_member(nullif(substr((select realtime.topic()), 6), '')::uuid)
+        and private.can_access_room_topic((select realtime.topic()))
       )
     $policy$;
   end if;
