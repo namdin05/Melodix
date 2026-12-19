@@ -1,0 +1,9 @@
+{
+  "extends": "../apps/api/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "..",
+    "types": ["node"]
+  },
+  "include": ["index.ts", "../apps/api/src/types/express.d.ts"]
+}

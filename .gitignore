@@ -1,17 +1,44 @@
-*.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
 
-/Server/node_modules
+# Local environment files (keep example files committed)
+.env
+.env.*
+!.env.example
+
+# Supabase CLI local state
+supabase/.branches/
+supabase/.temp/
+
+# Vercel local project metadata and pulled environment files
+.vercel/
+
+# Local AI agent tooling (not part of the deployed application)
+.agents/
+skills-lock.json
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# Legacy Android project
+legacy/android-java/**/build/
+legacy/android-java/.gradle/
+legacy/android-java/local.properties
+*.iml
+
+# Expo
+.expo/
+apps/mobile/ios/
+apps/mobile/android/

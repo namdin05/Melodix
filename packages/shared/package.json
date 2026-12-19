@@ -1,0 +1,22 @@
+{
+  "name": "@melodix/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Platform-neutral code shared by Melodix web, mobile and API. Each entry is a self-contained TypeScript file consumed from source by the bundlers.",
+  "exports": {
+    "./types": "./src/types.ts",
+    "./api-client": "./src/api-client.ts",
+    "./lrc": "./src/lrc.ts",
+    "./youtube": "./src/youtube.ts",
+    "./voice": "./src/voice.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vitest": "4.1.11"
+  }
+}

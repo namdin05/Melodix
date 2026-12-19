@@ -1,0 +1,31 @@
+{
+  "name": "melodix",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/web",
+    "apps/api"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,cyan \"npm run dev -w @melodix/api\" \"npm run dev -w @melodix/web\"",
+    "build": "npm run build -w @melodix/api && npm run build -w @melodix/web",
+    "typecheck": "npm run typecheck -w @melodix/shared && npm run typecheck -w @melodix/api && npm run typecheck -w @melodix/web && tsc -p api/tsconfig.json",
+    "test": "npm run test -w @melodix/shared && npm run test -w @melodix/api && npm run test -w @melodix/web"
+  },
+  "dependencies": {
+    "@types/node": "26.4.0"
+  },
+  "devDependencies": {
+    "concurrently": "10.0.5",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  },
+  "overrides": {
+    "esbuild": "0.28.2"
+  }
+}
