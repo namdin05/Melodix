@@ -18,13 +18,15 @@ export function Button({ title, onPress, variant = "primary", loading, disabled,
     style={({ pressed }) => [styles.button, small && styles.small, buttonVariants[variant], pressed && { opacity: 0.8 }, off && { opacity: 0.5 }, style]}
     {...rest}
   >
-    {loading ? <ActivityIndicator color={colors.text} /> : <Text style={[styles.buttonText, variant === "ghost" && { color: colors.muted }]}>{title}</Text>}
+    {loading ? <ActivityIndicator color={onFill(variant) ? colors.onPrimary : colors.text} /> : <Text style={[styles.buttonText, onFill(variant) && { color: colors.onPrimary }, variant === "ghost" && { color: colors.muted }]}>{title}</Text>}
   </Pressable>;
 }
 
+const onFill = (variant: Variant) => variant === "primary" || variant === "danger";
+
 const buttonVariants: Record<Variant, ViewStyle> = {
   primary: { backgroundColor: colors.primary },
-  secondary: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border },
+  secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   ghost: { backgroundColor: "transparent" },
   danger: { backgroundColor: colors.danger }
 };
@@ -32,7 +34,7 @@ const buttonVariants: Record<Variant, ViewStyle> = {
 export function Field({ label, ...props }: { label: string } & TextInputProps) {
   return <View style={{ gap: 6 }}>
     <Text style={styles.label}>{label}</Text>
-    <TextInput placeholderTextColor="#5b6577" style={styles.input} {...props} />
+    <TextInput placeholderTextColor={colors.placeholder} style={styles.input} {...props} />
   </View>;
 }
 
@@ -63,6 +65,6 @@ export const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.lg, padding: 16, gap: 12 },
   title: { color: colors.text, fontSize: 22, fontWeight: "700" },
   muted: { color: colors.muted, fontSize: 14 },
-  error: { color: "#fca5a5", fontSize: 14 },
+  error: { color: colors.danger, fontSize: 14 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 }
 });

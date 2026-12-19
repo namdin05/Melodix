@@ -71,7 +71,7 @@ export function RoomPage() {
   return <div className="mx-auto max-w-5xl space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400">Room · {members.length} {members.length === 1 ? "singer" : "singers"}</p>
+        <p className="text-xs font-semibold text-primary">{members.length} {members.length === 1 ? "singer" : "singers"} in the room</p>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{room.name}</h1>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -80,13 +80,13 @@ export function RoomPage() {
         {isHost && <Button asChild><Link to={`/room/${room.code}/screen`} target="_blank"><MonitorPlay className="size-4" />Open TV screen</Link></Button>}
       </div>
     </div>
-    {closed && <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-200">This room is closed.</p>}
+    {closed && <p className="rounded-xl border border-warning/30 bg-warning-soft p-3 text-sm text-warning">This room is closed.</p>}
 
     <Card><CardContent className="space-y-4 pt-6">
-      <p className="text-xs uppercase tracking-[0.2em] text-muted">Now singing</p>
+      <p className="text-xs text-muted">Now singing</p>
       {playing ? <div>
         <p className="text-xl font-semibold">{playing.song.title}</p>
-        <p className="text-muted">{playing.song.artist} · <span className="text-blue-300">{playing.singerName}</span></p>
+        <p className="text-muted">{playing.song.artist} · <span className="text-primary">{playing.singerName}</span></p>
       </div> : <p className="text-muted">{upNext.length ? (isHost ? "Press Start on the TV screen or here." : "Waiting for the host to start.") : "The queue is empty. Add a song below."}</p>}
 
       {isHost && !closed && <div className="flex flex-wrap gap-2">
@@ -118,7 +118,7 @@ export function RoomPage() {
     </div>
 
     {isHost && !closed && <div className="flex justify-end">
-      <Button variant="ghost" className="text-red-300" disabled={pending === "close"} onClick={() => { if (confirm("Close this room for everyone?")) void run("close", () => api.rooms.close(room.id), "Room closed"); }}><Power className="size-4" />Close room</Button>
+      <Button variant="ghost" className="text-danger" disabled={pending === "close"} onClick={() => { if (confirm("Close this room for everyone?")) void run("close", () => api.rooms.close(room.id), "Room closed"); }}><Power className="size-4" />Close room</Button>
     </div>}
 
     <Dialog open={qrOpen} onOpenChange={setQrOpen}>
@@ -134,7 +134,7 @@ function QueueRow({ item, index, total, mine, isHost, busy, onMove, onRemove }: 
   item: QueueItem; index: number; total: number; mine: boolean; isHost: boolean; busy: boolean;
   onMove(position: number): void; onRemove(): void;
 }) {
-  return <li className={cn("flex items-center gap-1.5 rounded-xl border border-border bg-surface-raised/60 px-3 py-2", mine && "border-blue-500/30")}>
+  return <li className={cn("flex items-center gap-1.5 rounded-xl border border-border bg-surface-raised/60 px-3 py-2", mine && "border-primary/30")}>
     <span className="mr-1.5 w-5 shrink-0 text-center text-sm tabular-nums text-muted">{index + 1}</span>
     <div className="min-w-0 flex-1">
       <p className="truncate font-medium">{item.song.title}</p>
@@ -177,14 +177,14 @@ function PhoneScoring({ item, roomId, isMine, clock }: {
   };
 
   if (!isMine) return null;
-  return <div className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-3">
+  return <div className="rounded-2xl border border-primary/30 bg-primary-soft p-3">
     <div className="flex flex-wrap items-center gap-3">
       {!active
         ? <Button size="sm" onClick={() => void voice.start({ record: true }).then((ok) => setActive(ok))}><Mic className="size-4" />Score me on this phone</Button>
         : <Button size="sm" variant="danger" onClick={() => void stop()}><Square className="size-4" />Finish & score</Button>}
       {active && <PitchMeter level={voice.level} midi={voice.midi} />}
     </div>
-    {voice.state === "denied" && <p className="mt-2 text-xs text-amber-300">Microphone access was blocked.</p>}
+    {voice.state === "denied" && <p className="mt-2 text-xs text-warning">Microphone access was blocked.</p>}
     {!active && <p className="mt-2 text-xs text-muted">Hold the phone near you; it listens to your voice and syncs with the TV.</p>}
     <ScoreDialog open={Boolean(result)} onOpenChange={(o) => { if (!o) setResult(null); }} songId={item.songId} roomId={roomId}
       score={result?.score ?? null} session={result?.session ?? null} hasLyrics={Boolean(lyricsLrc)} />

@@ -21,7 +21,7 @@ export default function LoginScreen() {
   return <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.screen}>
     <ScrollView contentContainerStyle={[styles.content, { flexGrow: 1, justifyContent: "center" }]} keyboardShouldPersistTaps="handled">
       <View style={{ gap: 6, marginBottom: 12 }}>
-        <Text style={{ color: colors.primary, fontWeight: "700", letterSpacing: 2 }}>MELODIX</Text>
+        <Text style={{ alignSelf: "flex-start", backgroundColor: colors.highlight, color: colors.text, fontWeight: "800", fontSize: 16, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>Melodix</Text>
         <Title style={{ fontSize: 30 }}>Grab the mic</Title>
         <Muted>Sign in to keep your library, rooms and recordings.</Muted>
       </View>

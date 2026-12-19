@@ -75,10 +75,10 @@ export function RoomScreenPage() {
   }, [playing, send]);
 
   if (state.error instanceof ApiError && state.error.status === 404) return <Navigate to={`/join/${roomCode}`} replace />;
-  if (!state.data || !room) return <div className="grid min-h-screen place-items-center bg-black text-muted">Loading room…</div>;
+  if (!state.data || !room) return <div className="grid min-h-screen place-items-center bg-stage text-stage-ink/60">Loading room…</div>;
 
-  return <div className="relative flex min-h-screen flex-col bg-black text-white">
-    {!started && <div className="absolute inset-0 z-20 grid place-items-center bg-black/90">
+  return <div className="relative flex min-h-screen flex-col bg-stage text-stage-ink">
+    {!started && <div className="absolute inset-0 z-20 grid place-items-center bg-stage/95">
       <div className="space-y-6 text-center">
         <h1 className="text-4xl font-bold">{room.name}</h1>
         <RoomQr code={room.code} size={220} />
@@ -86,7 +86,7 @@ export function RoomScreenPage() {
           <Button size="lg" onClick={() => setStarted(true)}><Play className="size-5" />Start the show</Button>
           <Button size="lg" variant="secondary" onClick={() => { setStarted(true); void document.documentElement.requestFullscreen?.(); }}><Maximize className="size-5" />Full screen</Button>
         </div>
-        {!isHost && <p className="text-sm text-muted">Only the host's screen moves the queue forward.</p>}
+        {!isHost && <p className="text-sm text-stage-ink/60">Only the host's screen moves the queue forward.</p>}
       </div>
     </div>}
 
@@ -103,22 +103,22 @@ export function RoomScreenPage() {
           />
         : <div className="absolute inset-0 grid place-items-center">
             <div className="text-center">
-              <Music2 className="mx-auto mb-4 size-16 text-blue-400" />
+              <Music2 className="mx-auto mb-4 size-16 text-highlight" />
               <p className="text-3xl font-semibold">{upNext.length ? "Get ready…" : "Scan the code and add a song"}</p>
             </div>
           </div>}
-      {error && <p className="absolute left-1/2 top-6 -translate-x-1/2 rounded-xl bg-red-500/80 px-4 py-2">{error}</p>}
+      {error && <p className="absolute left-1/2 top-6 -translate-x-1/2 rounded-xl bg-danger px-4 py-2 text-white">{error}</p>}
     </div>
 
-    {playing && lyrics.lines.length > 0 && <div className="bg-gradient-to-t from-black via-black/95 to-black/70 px-6 py-6">
-      <LyricsView lines={lyrics.lines} positionMs={positionMs} offsetMs={offsetMs} size="xl" />
+    {playing && lyrics.lines.length > 0 && <div className="bg-stage px-6 py-6">
+      <LyricsView lines={lyrics.lines} positionMs={positionMs} offsetMs={offsetMs} size="xl" tone="stage" />
     </div>}
 
-    <footer className="flex items-center gap-6 border-t border-white/10 bg-[#05070b] px-6 py-3">
+    <footer className="flex items-center gap-6 border-t border-stage-ink/10 bg-stage-raised px-6 py-3">
       <RoomQr code={room.code} size={72} className="p-1.5 [&>span]:text-xs" />
       <div className="min-w-0 flex-1">
-        {playing && <p className="truncate text-lg"><span className="text-muted">Now:</span> {playing.song.title} — <span className="text-blue-300">{playing.singerName}</span>{!isPlaying && started && <span className="ml-2 text-amber-300">(paused)</span>}</p>}
-        <p className="truncate text-muted">{upNext.length ? <>Next: {upNext.slice(0, 3).map((i) => `${i.song.title} (${i.singerName})`).join(" · ")}</> : "Queue is empty"}</p>
+        {playing && <p className="truncate text-lg"><span className="text-stage-ink/60">Now:</span> {playing.song.title} — <span className="text-highlight">{playing.singerName}</span>{!isPlaying && started && <span className="ml-2 text-stage-ink/60">(paused)</span>}</p>}
+        <p className="truncate text-stage-ink/60">{upNext.length ? <>Next: {upNext.slice(0, 3).map((i) => `${i.song.title} (${i.singerName})`).join(", ")}</> : "Queue is empty"}</p>
       </div>
       {isHost && playing && <Button variant="secondary" onClick={() => void advance(true)}>Skip</Button>}
     </footer>

@@ -18,9 +18,9 @@ export default function SongsScreen() {
 
   return <View style={styles.screen}>
     <View style={{ padding: 16, gap: 10 }}>
-      <TextInput value={q} onChangeText={setQ} placeholder="Search songs (no accents needed)" placeholderTextColor="#5b6577" style={styles.input} accessibilityLabel="Search songs" />
+      <TextInput value={q} onChangeText={setQ} placeholder="Search songs (no accents needed)" placeholderTextColor={colors.placeholder} style={styles.input} accessibilityLabel="Search songs" />
       <Pressable onPress={() => setPlayable((v) => !v)} accessibilityRole="switch" accessibilityState={{ checked: playable }}>
-        <Text style={{ color: playable ? "#93c5fd" : colors.muted }}>{playable ? "☑" : "☐"} Only songs with a karaoke video</Text>
+        <Text style={{ color: playable ? colors.primary : colors.muted }}>{playable ? "☑" : "☐"} Only songs with a karaoke video</Text>
       </Pressable>
     </View>
     {query.isLoading && <ActivityIndicator color={colors.primary} />}

@@ -59,19 +59,19 @@ export function SingPage() {
 
   return <div className="mx-auto max-w-5xl">
     <Button asChild variant="ghost" className="mb-4"><Link to={`/songs/${song.id}`}><ArrowLeft className="size-4" />{song.title}</Link></Button>
-    <div className="overflow-hidden rounded-3xl border border-border bg-black">
+    <div className="overflow-hidden rounded-3xl border border-border bg-surface">
       <YouTubePlayer
         ref={player}
         videoId={song.youtubeVideoId}
         onStateChange={(state) => { if (state === YT_STATE.ENDED && scoring) void finish(); }}
         onError={(code) => setPlayerError(youtubeErrorMessage(code))}
-        className="aspect-video w-full [&>div]:size-full [&_iframe]:size-full"
+        className="aspect-video w-full bg-stage [&>div]:size-full [&_iframe]:size-full"
       />
-      {showLyrics && lyrics.lines.length > 0 && <div className="border-t border-border bg-gradient-to-b from-[#0b0f16] to-black px-4 py-6">
+      {showLyrics && lyrics.lines.length > 0 && <div className="border-t border-border px-4 py-7">
         <LyricsView lines={lyrics.lines} positionMs={positionMs} offsetMs={offsetMs} />
       </div>}
     </div>
-    {playerError && <p role="alert" className="mt-3 rounded-xl border border-red-500/20 bg-red-500/5 p-3 text-sm text-red-300">{playerError}</p>}
+    {playerError && <p role="alert" className="mt-3 rounded-xl border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{playerError}</p>}
 
     <div className="mt-4 flex flex-wrap items-center gap-3">
       <Button onClick={() => void toggleScoring()} variant={scoring ? "danger" : "default"} disabled={voice.state === "requesting" || voice.state === "unsupported"}>
@@ -86,7 +86,7 @@ export function SingPage() {
         <Button size="sm" variant="ghost" onClick={() => setShowLyrics((v) => !v)}>{showLyrics ? "Hide" : "Show"}</Button>
       </div>}
     </div>
-    {voice.state === "denied" && <p className="mt-3 flex items-center gap-2 text-sm text-amber-300"><MicOff className="size-4" />Microphone access was blocked. Allow it in your browser to get a score.</p>}
+    {voice.state === "denied" && <p className="mt-3 flex items-center gap-2 text-sm text-warning"><MicOff className="size-4" />Microphone access was blocked. Allow it in your browser to get a score.</p>}
     {voice.state === "unsupported" && <p className="mt-3 text-sm text-muted">This browser cannot use the microphone, so scoring is unavailable.</p>}
     <p className="mt-3 flex items-center gap-2 text-xs text-muted"><Headphones className="size-4" />Use headphones while scoring so the music does not leak into your microphone.</p>
     {lyrics.lines.length === 0 && <p className="mt-2 text-xs text-muted">No synced lyrics for this song yet: sing along with the lyrics in the video.</p>}

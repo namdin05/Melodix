@@ -8,10 +8,10 @@ export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 export function DialogContent({ className, children, ...props }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>) {
   return <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm" />
+    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ink/40 backdrop-blur-sm" />
     <DialogPrimitive.Content className={cn("fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border bg-surface-raised p-6 shadow-2xl", className)} {...props}>
       {children}
-      <DialogPrimitive.Close className="focus-ring absolute right-4 top-4 rounded-lg p-1 text-muted hover:text-white" aria-label="Close"><X className="size-5" /></DialogPrimitive.Close>
+      <DialogPrimitive.Close className="focus-ring absolute right-4 top-4 rounded-lg p-1 text-muted hover:text-ink" aria-label="Close"><X className="size-5" /></DialogPrimitive.Close>
     </DialogPrimitive.Content>
   </DialogPrimitive.Portal>;
 }

@@ -25,7 +25,7 @@ export default function MeScreen() {
     data={performances.data?.data ?? []}
     keyExtractor={(p) => p.id}
     renderItem={({ item }) => <View style={[styles.row, { paddingVertical: 10 }]}>
-      <Text style={{ color: "#93c5fd", fontSize: 24, fontWeight: "900", width: 48 }}>{item.score}</Text>
+      <Text style={{ color: colors.primary, fontSize: 24, fontWeight: "900", width: 48 }}>{item.score}</Text>
       <View style={{ flex: 1 }}>
         <Text style={{ color: colors.text, fontWeight: "600" }} numberOfLines={1}>{item.song.title}</Text>
         <Muted>{scoreLabel(item.score)} · {new Date(item.createdAt).toLocaleDateString()}</Muted>

@@ -114,7 +114,7 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(function You
     if (readyRef.current) playerRef.current?.loadVideoById(videoId);
   }, [videoId]);
 
-  return <div ref={hostRef} className={className ?? "aspect-video w-full overflow-hidden rounded-2xl bg-black [&>div]:size-full [&_iframe]:size-full"} />;
+  return <div ref={hostRef} className={className ?? "aspect-video w-full overflow-hidden rounded-2xl bg-stage [&>div]:size-full [&_iframe]:size-full"} />;
 });
 
 /** Human-readable YouTube error (codes from the IFrame API docs). */

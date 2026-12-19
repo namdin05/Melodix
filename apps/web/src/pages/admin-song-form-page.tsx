@@ -86,11 +86,11 @@ export function AdminSongFormPage() {
         <section className="space-y-3 rounded-2xl border border-border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Label htmlFor="youtube-url">Karaoke video (YouTube)</Label>
-            {form.title && <a className="flex items-center gap-1 text-xs text-blue-300 hover:underline" href={youtubeKaraokeSearchUrl(form.title, form.artist)} target="_blank" rel="noreferrer">Search YouTube for a karaoke version<ExternalLink className="size-3" /></a>}
+            {form.title && <a className="flex items-center gap-1 text-xs text-primary hover:underline" href={youtubeKaraokeSearchUrl(form.title, form.artist)} target="_blank" rel="noreferrer">Search YouTube for a karaoke version<ExternalLink className="size-3" /></a>}
           </div>
           <Input id="youtube-url" value={form.youtubeUrl || ""} onChange={(e) => set("youtubeUrl", e.target.value || null)} placeholder="https://www.youtube.com/watch?v=… or https://youtu.be/…" />
-          {form.youtubeUrl && !videoId && <p className="text-xs text-amber-300">This does not look like a YouTube video link.</p>}
-          {videoId && <div className="aspect-video max-w-md overflow-hidden rounded-xl bg-black">
+          {form.youtubeUrl && !videoId && <p className="text-xs text-warning">This does not look like a YouTube video link.</p>}
+          {videoId && <div className="aspect-video max-w-md overflow-hidden rounded-xl bg-stage">
             <iframe className="size-full" src={`https://www.youtube-nocookie.com/embed/${videoId}`} title="Video preview" allow="encrypted-media; picture-in-picture" allowFullScreen />
           </div>}
           <p className="text-xs text-muted">Pick a video whose owner allows embedding; otherwise it will not play inside Melodix.</p>
@@ -110,7 +110,7 @@ export function AdminSongFormPage() {
           const selected = form.tagIds.includes(tag.id);
           return <Button key={tag.id} type="button" size="sm" variant={selected ? "default" : "outline"} onClick={() => set("tagIds", selected ? form.tagIds.filter((t) => t !== tag.id) : [...form.tagIds, tag.id])}>{tag.name}</Button>;
         })}</div></div>
-        {error && <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/5 p-3 text-sm text-red-300">{error}</p>}
+        {error && <p role="alert" className="rounded-xl border border-danger/25 bg-danger-soft p-3 text-sm text-danger">{error}</p>}
         <div className="flex justify-end gap-3">
           <Button type="button" variant="outline" onClick={() => navigate("/admin/songs")}>Cancel</Button>
           <Button disabled={mutation.isPending}>{mutation.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}{editing ? "Save changes" : "Create song"}</Button>
@@ -141,7 +141,7 @@ function LyricsEditor({ title, artist, value, offsetMs, onChange, onOffsetChange
     {results && <div className="max-h-56 space-y-1 overflow-y-auto rounded-xl border border-border p-2">
       {results.length === 0 && <p className="p-2 text-sm text-muted">No lyrics found. Paste LRC text below instead.</p>}
       {results.map((r) => <button key={r.id} type="button" disabled={!r.syncedLyrics} onClick={() => { onChange(r.syncedLyrics); setResults(null); }}
-        className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-white/5 disabled:opacity-40">
+        className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-ink/4 disabled:opacity-40">
         <span className="min-w-0 truncate">{r.trackName} — <span className="text-muted">{r.artistName}</span></span>
         <span className="shrink-0 text-xs text-muted">{r.durationSeconds ? `${Math.floor(r.durationSeconds / 60)}:${String(Math.round(r.durationSeconds % 60)).padStart(2, "0")}` : ""} {r.syncedLyrics ? "synced" : "text only"}</span>
       </button>)}

@@ -46,14 +46,14 @@ export function ScoreDialog({ open, onOpenChange, songId, roomId, score, session
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent>
       <DialogHeader>
-        <DialogTitle className="flex items-center gap-2"><Trophy className="size-5 text-amber-300" />{scoreLabel(score.score)}</DialogTitle>
+        <DialogTitle className="flex items-center gap-2"><Trophy className="size-5 text-warning" />{scoreLabel(score.score)}</DialogTitle>
         <DialogDescription>A fun score based on your voice only: singing on the lyric lines, coming in on time and holding notes steadily. It does not compare you with the original melody.</DialogDescription>
       </DialogHeader>
-      <p className="py-2 text-center text-7xl font-black tabular-nums tracking-tight text-transparent bg-gradient-to-r from-blue-400 to-fuchsia-400 bg-clip-text">{score.score}</p>
+      <p className="py-2 text-center text-7xl font-display font-extrabold tabular-nums tracking-tight text-primary">{score.score}</p>
       <div className="space-y-3">
         {parts.map(([label, value]) => <div key={label}>
           <div className="mb-1 flex justify-between text-sm"><span className="text-muted">{label}</span><span className="tabular-nums">{Math.round(value * 100)}%</span></div>
-          <div className="h-2 rounded-full bg-white/10"><div className="h-full rounded-full bg-primary" style={{ width: `${value * 100}%` }} /></div>
+          <div className="h-2 rounded-full bg-ink/8"><div className="h-full rounded-full bg-primary" style={{ width: `${value * 100}%` }} /></div>
         </div>)}
       </div>
       {audioUrl && <div className="mt-4 space-y-2">

@@ -91,7 +91,7 @@ function QueueRow({ item, index, total, mine, isHost, busy, onMove, onRemove }: 
     <Text style={{ color: colors.muted, width: 18 }}>{index + 1}</Text>
     <View style={{ flex: 1 }}>
       <Text style={{ color: colors.text, fontWeight: "600" }} numberOfLines={1}>{item.song.title}</Text>
-      <Text style={{ color: mine ? "#93c5fd" : colors.muted, fontSize: 12 }} numberOfLines={1}>{item.song.artist} · {item.singerName}{mine ? " (you)" : ""}</Text>
+      <Text style={{ color: mine ? colors.primary : colors.muted, fontSize: 12 }} numberOfLines={1}>{item.song.artist} · {item.singerName}{mine ? " (you)" : ""}</Text>
     </View>
     {isHost && icon("Move up", "▲", () => onMove(index), index === 0)}
     {isHost && icon("Move down", "▼", () => onMove(index + 2), index === total - 1)}
@@ -107,7 +107,7 @@ function AddSong({ onAdd, pendingId }: { onAdd(song: Song): void; pendingId: str
   const results = useQuery({ queryKey: queryKeys.catalog(filters), queryFn: ({ signal }) => api.songs.catalog(filters, signal) });
   return <Card>
     <Title style={{ fontSize: 18 }}>Add a song</Title>
-    <TextInput value={q} onChangeText={setQ} placeholder="Search title or artist" placeholderTextColor="#5b6577" style={styles.input} accessibilityLabel="Search songs to add" />
+    <TextInput value={q} onChangeText={setQ} placeholder="Search title or artist" placeholderTextColor={colors.placeholder} style={styles.input} accessibilityLabel="Search songs to add" />
     {results.data?.data.map((song) => <SongRow key={song.id} song={song}
       right={<Button small title={pendingId === song.id ? "…" : "Add"} disabled={pendingId === song.id} onPress={() => onAdd(song)} />} />)}
     {results.data && results.data.data.length === 0 && <Muted>No karaoke-ready songs match.</Muted>}

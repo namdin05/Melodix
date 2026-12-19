@@ -5,10 +5,10 @@ export const buttonVariants = cva(
   { variants: {
     variant: {
       default: "bg-primary text-white hover:bg-primary-hover",
-      secondary: "border border-border bg-surface-raised text-white hover:bg-[#1b2331]",
-      ghost: "text-slate-300 hover:bg-white/6 hover:text-white",
-      danger: "bg-danger text-white hover:bg-red-500",
-      outline: "border border-border bg-transparent text-slate-200 hover:border-slate-500 hover:bg-white/5"
+      secondary: "border border-border bg-surface text-ink hover:border-ink/30 hover:bg-surface-raised",
+      ghost: "text-ink-soft hover:bg-ink/5 hover:text-ink",
+      danger: "bg-danger text-white hover:bg-danger-hover",
+      outline: "border border-border bg-transparent text-ink-soft hover:border-ink/30 hover:bg-surface"
     },
     size: { default: "h-10", sm: "h-9 min-h-9 px-3", lg: "h-12 px-6 text-base", icon: "size-10 min-h-10 p-0" }
   }, defaultVariants: { variant: "default", size: "default" } }

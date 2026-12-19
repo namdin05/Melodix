@@ -41,7 +41,7 @@ function PerformanceRow({ performance: p }: { performance: Performance }) {
     onSuccess: () => { toast.success("Performance deleted"); void client.invalidateQueries({ queryKey: queryKeys.performancesAll }); }
   });
   return <Card><CardContent className="flex flex-wrap items-center gap-4 py-4">
-    <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary/12 text-2xl font-black tabular-nums text-blue-300">{p.score}</span>
+    <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary-soft text-2xl font-display font-extrabold tabular-nums text-primary">{p.score}</span>
     <div className="min-w-0 flex-1">
       <Link to={`/songs/${p.song.id}`} className="block truncate font-semibold hover:underline">{p.song.title}</Link>
       <p className="truncate text-sm text-muted">{p.song.artist} · {scoreLabel(p.score)} · {formatDate(p.createdAt)}{p.roomId ? " · in a room" : ""}</p>

@@ -43,7 +43,7 @@ export default function RootLayout() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }));
   return <QueryClientProvider client={client}>
     <AuthProvider>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Navigation />
     </AuthProvider>
   </QueryClientProvider>;

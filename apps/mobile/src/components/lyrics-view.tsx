@@ -19,7 +19,7 @@ export function LyricsView({ lines, positionMs, offsetMs }: { lines: readonly Lr
 const s = StyleSheet.create({
   box: { alignItems: "center", gap: 10, paddingVertical: 16 },
   current: { color: colors.text, fontSize: 24, fontWeight: "800", textAlign: "center" },
-  track: { height: 4, width: "70%", borderRadius: 2, backgroundColor: "rgba(255,255,255,0.12)", overflow: "hidden" },
-  fill: { height: "100%", backgroundColor: colors.accent },
+  track: { height: 4, width: "70%", borderRadius: 2, backgroundColor: colors.surfaceRaised, overflow: "hidden" },
+  fill: { height: "100%", backgroundColor: colors.highlight },
   next: { color: colors.muted, fontSize: 18, textAlign: "center" }
 });

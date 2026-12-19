@@ -9,7 +9,7 @@ export default function TabsLayout() {
     headerStyle: { backgroundColor: colors.background },
     headerTintColor: colors.text,
     tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-    tabBarActiveTintColor: "#93c5fd",
+    tabBarActiveTintColor: colors.primary,
     tabBarInactiveTintColor: colors.muted,
     sceneStyle: { backgroundColor: colors.background }
   }}>

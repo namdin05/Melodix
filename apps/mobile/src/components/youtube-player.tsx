@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
+import { colors } from "@/lib/theme";
 import { config } from "@/lib/config";
 
 export interface YouTubePlayerHandle {
@@ -20,7 +21,7 @@ interface Props {
 // as base URL so YouTube receives a valid referrer (embeds without one are refused).
 const html = (videoId: string) => `<!doctype html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<style>html,body,#p{margin:0;height:100%;width:100%;background:#000;overflow:hidden}</style></head>
+<style>html,body,#p{margin:0;height:100%;width:100%;background:#1c1d3a;overflow:hidden}</style></head>
 <body><div id="p"></div><script>
 var player;
 function post(m){window.ReactNativeWebView.postMessage(JSON.stringify(m))}
@@ -71,6 +72,6 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(function You
 });
 
 const s = StyleSheet.create({
-  frame: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000", borderRadius: 16, overflow: "hidden" },
-  web: { flex: 1, backgroundColor: "#000" }
+  frame: { width: "100%", aspectRatio: 16 / 9, backgroundColor: colors.stage, borderRadius: 16, overflow: "hidden" },
+  web: { flex: 1, backgroundColor: colors.stage }
 });
